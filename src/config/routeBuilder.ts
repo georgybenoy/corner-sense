@@ -535,7 +535,8 @@ export function buildCorridorLevel(opts: RouteLevelOptions): LevelDef {
     overview: {
       x: midX,
       z: midZ,
-      height: Math.max(58, Math.max(spanX, spanZ) * 0.92),
+      // With fov=48 deg, visible vertical span is ~0.89*h; keep margin for top/bottom replay bars.
+      height: Math.max(58, spanZ * 1.42, spanX * 0.88),
     },
     worldBounds: { minX, maxX, minZ, maxZ },
     roadRects,

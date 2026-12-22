@@ -838,7 +838,7 @@ function SimulationWorld() {
       sim.previewTime += dt
       const t = sim.previewTime
       const angle = Math.sin(t * 0.25) * 0.28 - 0.68
-      const r = 6.2 + vehicle.length * 0.98
+      const r = 7.2 + vehicle.length * 1.06
       const camX = sim.state.center.x + Math.sin(angle) * r
       const camZ = sim.state.center.z + Math.cos(angle) * r
       scratchDesired.set(camX, 2.7 + vehicle.height * 0.85, camZ)
