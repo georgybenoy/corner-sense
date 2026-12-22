@@ -64,7 +64,7 @@ export function VehicleSelect() {
           Back
         </button>
 
-        <div className="pointer-events-auto flex items-center gap-3 rounded-xl border border-white/15 bg-[#101820]/75 px-4 py-2 text-xs text-slate-200 backdrop-blur-md">
+        <div className="pointer-events-auto hidden items-center gap-3 rounded-xl border border-white/15 bg-[#101820]/75 px-4 py-2 text-xs text-slate-200 backdrop-blur-md md:flex">
           <span className="flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm bg-amber-400" />
             Front overhang ({v.frontOverhang.toFixed(2)} m)

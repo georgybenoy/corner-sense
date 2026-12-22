@@ -161,11 +161,16 @@ export function VehicleModel({
           <meshBasicMaterial
             color="#0b1218"
             transparent
-            opacity={0.28}
+            opacity={0.3}
             depthWrite={false}
           />
         </mesh>
       )}
+      {/* Dark underbody chassis apron for realistic wheel-arch grounding */}
+      <mesh position={[0, wheelRadius + 0.06, bodyCenterZ]}>
+        <boxGeometry args={[width - 0.16, 0.18, totalLen - 0.18]} />
+        <meshStandardMaterial color="#14191f" roughness={0.85} metalness={0.25} {...ghostMat} />
+      </mesh>
 
       {/* === WHEELS === */}
       <Wheel
@@ -242,6 +247,20 @@ export function VehicleModel({
           <mesh position={[0, 0.36, rearOverhang - 0.05]}>
             <boxGeometry args={[width + 0.02, 0.24, 0.16]} />
             <meshStandardMaterial color="#1f2937" roughness={0.65} {...ghostMat} />
+          </mesh>
+          {/* Front grille & license plate */}
+          <mesh position={[0, 0.52, -(wheelbase + frontOverhang) - 0.008]}>
+            <boxGeometry args={[0.78, 0.22, 0.03]} />
+            <meshStandardMaterial color="#111827" roughness={0.5} metalness={0.5} {...ghostMat} />
+          </mesh>
+          <mesh position={[0, 0.42, rearOverhang + 0.015]}>
+            <boxGeometry args={[0.46, 0.12, 0.02]} />
+            <meshStandardMaterial color="#f1f5f9" roughness={0.5} {...ghostMat} />
+          </mesh>
+          {/* A/B/C cabin side window dividers */}
+          <mesh position={[0, 1.14, bodyCenterZ + 0.25]}>
+            <boxGeometry args={[width - 0.19, 0.6, 0.08]} />
+            <meshStandardMaterial color={config.color} roughness={0.35} metalness={0.5} {...ghostMat} />
           </mesh>
           {/* Side mirrors */}
           <mesh position={[-(width * 0.5 + 0.09), 0.96, -wheelbase + 0.45]}>

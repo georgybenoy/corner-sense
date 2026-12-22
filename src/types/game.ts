@@ -111,6 +111,9 @@ export type ObstacleKind =
   | 'parked_car'
   | 'barrier'
   | 'planter'
+  | 'pillar'
+  | 'crate'
+  | 'warehouse'
 
 export interface BoxObstacle {
   id: string
@@ -150,11 +153,19 @@ export interface CircleObstacle {
 
 export type Obstacle = BoxObstacle | CircleObstacle
 
+export interface RoadSignProp {
+  x: number
+  z: number
+  rotation: number
+  kind: 'stop' | 'turn_right' | 'turn_left' | 's_bend' | 'dock' | 'parking' | 'speed_15'
+}
+
 export interface RoadRect {
   x: number
   z: number
   width: number
   depth: number
+  surface?: 'asphalt' | 'concrete'
 }
 
 export interface SidewalkPolygon {
@@ -214,6 +225,12 @@ export interface LevelDef {
   objective: string
   /** Turn direction of primary corner */
   turnDirection: 'right' | 'left'
+  /** Gameplay challenge type */
+  mode?: 'forward' | 'reverse' | 'chicane' | 'parking'
+  /** Decorative ground signprops */
+  signs?: RoadSignProp[]
+  /** Optional ground surface tint outside road decks */
+  groundColor?: string
   /** Starting rear-axle position & heading */
   spawn: {
     x: number
@@ -257,6 +274,8 @@ export interface LevelDef {
   recommendedVehicle: VehicleId
   /** Key learning tip shown before driving */
   tip: string
+  /** Extra obstacle rectangles for mini-map diagram rendering */
+  diagramObstacles?: Array<{ x: number; z: number; w: number; h: number }>
   /** Small schematic polyline for level card */
   diagramPath: Vec2[]
 }
@@ -329,6 +348,9 @@ export interface AttemptReport {
   maxFrontSwingOffset: number
   safePathDeviationAvg: number
   safePathDeviationMax: number
+  /** Final heading alignment error in degrees (when completed) */
+  finalHeadingErrorDeg?: number
+  /** Score calculation */
   score: number
   stars: 1 | 2 | 3
   grade: 'S' | 'A' | 'B' | 'C' | 'D'
@@ -368,7 +390,10 @@ export interface CoachRequestPayload {
   }
   metrics: {
     completed: boolean
-    score: number
+    /** Final heading alignment error in degrees (when completed) */
+  finalHeadingErrorDeg?: number
+  /** Score calculation */
+  score: number
     grade: string
     elapsedTime: number
     distanceTraveled: number

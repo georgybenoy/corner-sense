@@ -23,7 +23,7 @@ function asNonEmptyString(val: unknown, maxLen = 420): string | null {
 
 function asLevelId(val: unknown, fallback: number): number {
   const n = typeof val === 'number' ? Math.round(val) : Number(val)
-  if (n === 1 || n === 2 || n === 3) return n
+  if (n >= 1 && n <= 7) return n
   return fallback
 }
 
@@ -94,7 +94,7 @@ function isValidPayload(val: unknown): val is CoachRequestPayload {
   if (typeof v.name !== 'string' || (v.id !== 'car' && v.id !== 'truck' && v.id !== 'bus')) {
     return false
   }
-  if (typeof l.name !== 'string' || (l.id !== 1 && l.id !== 2 && l.id !== 3)) {
+  if (typeof l.name !== 'string' || typeof l.id !== 'number' || l.id < 1 || l.id > 7) {
     return false
   }
   if (typeof m.completed !== 'boolean' || !Number.isFinite(m.score)) {
@@ -136,7 +136,10 @@ function buildLocalFeedback(payload: CoachRequestPayload): CoachFeedback {
   if (!metrics.completed) {
     headline = 'Run stopped early'
     mainMistake = 'The vehicle never reached the finish bay.'
-    suggestedImprovement = `Finish threading the exit lane until the ${vehicle.name} sits straight inside the green box.`
+    suggestedImprovement =
+      level.id === 4
+        ? `Reverse slowly (S) into Bay 01 until the ${vehicle.name} sits straight inside the green dock box.`
+        : `Finish threading the exit lane until the ${vehicle.name} sits straight inside the green box.`
   } else if (innerHits.length > outerHits.length && totalCollisions > 0) {
     headline = 'Turned in too early'
     mainMistake = `Rear or inner side hit the curb/apex ${innerHits.length} time${innerHits.length > 1 ? 's' : ''}.`
@@ -181,30 +184,21 @@ function buildLocalFeedback(payload: CoachRequestPayload): CoachFeedback {
   let recommendedNextChallenge = 'Try a tighter corner or step up to a longer vehicle.'
 
   if (metrics.completed && totalCollisions === 0) {
-    if (level.id === 1 && vehicle.id === 'car') {
-      nextLevelId = 2
+    if (level.id < 7) {
+      nextLevelId = level.id + 1
+      recommendedNextChallenge = `Advance to Level ${nextLevelId} in the ${vehicle.name}.`
+    } else if (vehicle.id === 'car') {
+      nextLevelId = 7
       nextVehicleId = 'truck'
-      recommendedNextChallenge = 'Step up to The Tight Street in the delivery truck.'
-    } else if (level.id === 1) {
-      nextLevelId = 2
-      nextVehicleId = vehicle.id
-      recommendedNextChallenge = `Take the ${vehicle.name} into The Tight Street.`
-    } else if (level.id === 2 && vehicle.id !== 'bus') {
-      nextLevelId = 3
+      recommendedNextChallenge = 'Retry The Parking Challenge in the Box Delivery Truck.'
+    } else if (vehicle.id === 'truck') {
+      nextLevelId = 6
       nextVehicleId = 'bus'
-      recommendedNextChallenge = 'Try The Blind Corner in the transit bus.'
-    } else if (level.id < 3) {
-      nextLevelId = 3
-      nextVehicleId = vehicle.id
-      recommendedNextChallenge = `Take the ${vehicle.name} to The Blind Corner.`
-    } else if (vehicle.id !== 'bus') {
-      nextLevelId = 3
-      nextVehicleId = 'bus'
-      recommendedNextChallenge = 'Repeat The Blind Corner in the transit bus.'
+      recommendedNextChallenge = 'Take the Urban Transit Bus into The Urban Junction.'
     } else {
-      nextLevelId = 2
-      nextVehicleId = 'bus'
-      recommendedNextChallenge = 'Try The Tight Street left-hander cleanly in the transit bus.'
+      nextLevelId = 4
+      nextVehicleId = 'truck'
+      recommendedNextChallenge = 'Try a clean reverse dock in The Loading Dock with the Box Delivery Truck.'
     }
   } else {
     recommendedNextChallenge = `Retry ${level.name} in the ${vehicle.name} and aim for zero contacts.`
@@ -237,7 +231,7 @@ ${JSON.stringify(payload)}
 Rules:
 - Use only the exact numbers provided. Never fabricate collisions, clearances, or driving behavior.
 - Keep every field direct, concise, and practical. No hype or filler phrasing.
-- Recommend a logical next challenge (level 1, 2, or 3; vehicle "car", "truck", or "bus").
+- Recommend a logical next challenge (level 1 to 7; vehicle "car", "truck", or "bus").
 
 Required JSON keys:
 {
@@ -247,7 +241,7 @@ Required JSON keys:
   "geometryExplanation": "Explain how wheelbase and overhang produced that path",
   "suggestedImprovement": "Concrete steering timing, road position, and speed adjustment",
   "recommendedNextChallenge": "One sentence recommending what to try next",
-  "recommendedNextLevelId": 1 | 2 | 3,
+  "recommendedNextLevelId": 1 | 2 | 3 | 4 | 5 | 6 | 7,
   "recommendedNextVehicleId": "car" | "truck" | "bus",
   "confidenceNote": "Short note confirming analysis basis"
 }`

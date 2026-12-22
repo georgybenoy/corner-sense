@@ -161,7 +161,7 @@ export function TurnTracePanel() {
                 Time <strong className="font-mono text-white">{report.elapsedTime.toFixed(1)}s</strong>
               </span>
               <span className="text-slate-300">
-                Dist <strong className="font-mono text-white">{report.distanceTraveled.toFixed(1)}m</strong>
+                Corr <strong className="font-mono text-white">{report.steeringCorrections}</strong>
               </span>
               <span className={report.collisions.length > 0 ? 'font-semibold text-rose-400' : 'font-semibold text-emerald-400'}>
                 {report.collisions.length} hit{report.collisions.length === 1 ? '' : 's'}
@@ -252,7 +252,7 @@ export function TurnTracePanel() {
                 <RotateCcw className="h-3.5 w-3.5" />
                 Retry
               </button>
-              {report.levelId < 3 ? (
+              {report.levelId < 7 ? (
                 <button
                   onClick={() => startRun(report.levelId + 1, report.vehicleId)}
                   className="flex items-center justify-center rounded-lg border border-white/15 bg-white/6 py-1.5 text-xs font-medium text-white transition hover:bg-white/12"

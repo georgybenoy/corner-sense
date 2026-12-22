@@ -26,6 +26,7 @@ export interface LiveHudSnapshot {
   handbrake: boolean
   lastHitFlash: number
   lastHitText: string | null
+  finishPrompt: string | null
   progressPct: number
 }
 
@@ -56,6 +57,7 @@ const DEFAULT_HUD: LiveHudSnapshot = {
   handbrake: false,
   lastHitFlash: 0,
   lastHitText: null,
+  finishPrompt: null,
   progressPct: 0,
 }
 

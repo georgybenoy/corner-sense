@@ -87,10 +87,10 @@ export function DrivingHud() {
       )}
 
       {/* TOP BAR */}
-      <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-2 lg:flex-nowrap">
         {/* Top-left: Objective & Vehicle */}
-        <div className="pointer-events-auto max-w-full rounded-xl border border-white/15 bg-[#101820]/86 px-3 py-2 shadow-xl backdrop-blur-md sm:max-w-sm sm:shrink-0 sm:px-3.5">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+        <div className="pointer-events-auto max-w-full rounded-xl border border-white/15 bg-[#0e1721]/92 px-3 py-2 shadow-xl backdrop-blur-md sm:max-w-[300px] sm:shrink-0 sm:px-3.5 lg:max-w-[340px]">
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
             <span className="rounded bg-sky-500/20 px-1.5 py-0.5 font-mono font-semibold text-sky-300">
               {level.code}
             </span>
@@ -105,13 +105,18 @@ export function DrivingHud() {
           </p>
         </div>
 
-        {/* Top-center: Collision alert toast */}
-        {hud.lastHitText && (
+        {/* Top-center: Collision alert OR finish-bay status prompt */}
+        {hud.lastHitText ? (
           <div className="hidden items-center gap-1.5 whitespace-nowrap rounded-xl border border-rose-400/50 bg-rose-950/92 px-3 py-2 text-xs font-semibold text-rose-200 shadow-lg backdrop-blur-md md:flex">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-rose-400" />
             {hud.lastHitText}
           </div>
-        )}
+        ) : hud.finishPrompt ? (
+          <div className="flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-400/60 bg-emerald-950/90 px-3 py-2 text-xs font-semibold text-emerald-200 shadow-lg backdrop-blur-md">
+            <span className="h-2 w-2 rounded-full bg-emerald-400" />
+            {hud.finishPrompt}
+          </div>
+        ) : null}
 
         {/* Top-right: Controls & counters */}
         <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
@@ -156,16 +161,16 @@ export function DrivingHud() {
           <button
             onClick={cycleCamera}
             title={`Camera: ${cameraMode} (C)`}
-            className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-[#101820]/80 px-2.5 py-2 text-xs font-medium text-white backdrop-blur-md transition hover:bg-white/15"
+            className="inline-flex items-center gap-1 rounded-xl border border-white/20 bg-[#0e1721]/92 px-2.5 py-2 text-xs font-medium text-white backdrop-blur-md transition hover:bg-[#1a2938]"
           >
-            <Camera className="h-4 w-4 text-slate-300" />
+            <Camera className="h-4 w-4 text-slate-200" />
             <span className="hidden uppercase sm:inline">{cameraMode}</span>
           </button>
 
           <button
             onClick={toggleMute}
             title="Toggle audio"
-            className="rounded-xl border border-white/15 bg-[#101820]/80 p-2 text-white backdrop-blur-md transition hover:bg-white/15"
+            className="rounded-xl border border-white/20 bg-[#0e1721]/92 p-2 text-white backdrop-blur-md transition hover:bg-[#1a2938]"
           >
             {muted ? (
               <VolumeX className="h-4 w-4 text-slate-400" />
@@ -177,7 +182,7 @@ export function DrivingHud() {
           <button
             onClick={restartRun}
             title="Restart (R)"
-            className="rounded-xl border border-white/15 bg-[#101820]/80 p-2 text-white backdrop-blur-md transition hover:bg-white/15"
+            className="rounded-xl border border-white/20 bg-[#0e1721]/92 p-2 text-white backdrop-blur-md transition hover:bg-[#1a2938]"
           >
             <RotateCcw className="h-4 w-4" />
           </button>
@@ -185,7 +190,7 @@ export function DrivingHud() {
           <button
             onClick={togglePause}
             title="Pause (Esc)"
-            className="rounded-xl border border-white/15 bg-[#101820]/80 p-2 text-white backdrop-blur-md transition hover:bg-white/15"
+            className="rounded-xl border border-white/20 bg-[#0e1721]/92 p-2 text-white backdrop-blur-md transition hover:bg-[#1a2938]"
           >
             <Pause className="h-4 w-4" />
           </button>

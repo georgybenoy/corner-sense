@@ -558,9 +558,14 @@ function SimulationWorld() {
       liveVisualRef.current.wheelSpin = sim.state.wheelSpin
       liveVisualRef.current.braking = sim.state.braking
 
-      // Check finish zone completion (drive into bay smoothly!)
+      // Check finish zone completion (drive/reverse into bay smoothly!)
+      const inFinishPos =
+        Math.abs(sim.state.center.x - level.finish.x) <= level.finish.width * 0.5 &&
+        Math.abs(sim.state.center.z - level.finish.z) <= level.finish.depth * 0.5
       const inFinish = isInsideFinishZone(sim.state, level)
+      let finishPrompt: string | null = null
       if (inFinish && absSpeed < 6.5) {
+        finishPrompt = 'Hold steady — locking bay...'
         sim.finishHoldTimer += dt
         if (sim.finishHoldTimer >= 0.45) {
           simAudio.updateEngine(0, 0, vehicle.id, false)
@@ -585,6 +590,8 @@ function SimulationWorld() {
           return
         }
       } else {
+        if (inFinishPos && !inFinish) finishPrompt = 'Straighten heading to complete'
+        else if (inFinish && absSpeed >= 6.5) finishPrompt = 'Slow down inside bay'
         sim.finishHoldTimer = Math.max(0, sim.finishHoldTimer - dt * 1.5)
       }
 
@@ -618,36 +625,65 @@ function SimulationWorld() {
           handbrake: sim.state.handbrake,
           lastHitFlash: sim.hitFlash,
           lastHitText: sim.hitFlash > 0.05 ? sim.lastHitText : null,
+          finishPrompt,
           progressPct,
         })
       }
 
       // === THIRD-PERSON SMOOTH FOLLOW CAMERA ===
+      // For reverse-bay challenges (L4), position the spotter camera ahead of the vehicle
+      // looking back across the cab toward the loading dock so the player always sees Bay 01.
       const fwd = forwardVec(sim.state.theta)
-      const camDist =
-        cameraMode === 'far'
-          ? 12.2 + vehicle.length * 0.85
-          : cameraMode === 'high'
-            ? 9.8 + vehicle.length * 0.7
-            : 8.2 + vehicle.length * 0.72
-      const camHeight =
-        cameraMode === 'far'
-          ? 6.8 + vehicle.height * 0.9
-          : cameraMode === 'high'
-            ? 12.4 + vehicle.length * 0.48
-            : 4.8 + vehicle.height * 0.85
-      const lookAhead = 2.6 + vehicle.wheelbase * 0.45 + Math.abs(sim.state.speed) * 0.22
+      const isReverseChallenge = level.mode === 'reverse'
+      if (isReverseChallenge) {
+        const camDist =
+          cameraMode === 'far'
+            ? 14.5 + vehicle.length * 0.65
+            : cameraMode === 'high'
+              ? 11.5 + vehicle.length * 0.55
+              : 10.8 + vehicle.length * 0.6
+        const camHeight =
+          cameraMode === 'far'
+            ? 10.5 + vehicle.height * 0.85
+            : cameraMode === 'high'
+              ? 17.5 + vehicle.length * 0.35
+              : 8.2 + vehicle.height * 0.8
+        scratchDesired.set(
+          sim.state.center.x + fwd.x * camDist,
+          camHeight,
+          sim.state.center.z + fwd.z * camDist,
+        )
+        scratchTarget.set(
+          sim.state.center.x * 0.65 + level.finish.x * 0.35,
+          0.9,
+          sim.state.center.z * 0.45 + level.finish.z * 0.55,
+        )
+      } else {
+        const camDist =
+          cameraMode === 'far'
+            ? 12.2 + vehicle.length * 0.85
+            : cameraMode === 'high'
+              ? 9.8 + vehicle.length * 0.7
+              : 8.2 + vehicle.length * 0.72
+        const camHeight =
+          cameraMode === 'far'
+            ? 6.8 + vehicle.height * 0.9
+            : cameraMode === 'high'
+              ? 12.4 + vehicle.length * 0.48
+              : 4.8 + vehicle.height * 0.85
+        const lookAhead = 2.6 + vehicle.wheelbase * 0.45 + Math.abs(sim.state.speed) * 0.22
 
-      scratchDesired.set(
-        sim.state.center.x - fwd.x * camDist,
-        camHeight,
-        sim.state.center.z - fwd.z * camDist,
-      )
-      scratchTarget.set(
-        sim.state.center.x + fwd.x * lookAhead,
-        0.9 + vehicle.height * 0.2,
-        sim.state.center.z + fwd.z * lookAhead,
-      )
+        scratchDesired.set(
+          sim.state.center.x - fwd.x * camDist,
+          camHeight,
+          sim.state.center.z - fwd.z * camDist,
+        )
+        scratchTarget.set(
+          sim.state.center.x + fwd.x * lookAhead,
+          0.9 + vehicle.height * 0.2,
+          sim.state.center.z + fwd.z * lookAhead,
+        )
+      }
 
       if (!sim.camInitialized) {
         camera.position.copy(scratchDesired)

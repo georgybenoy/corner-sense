@@ -221,6 +221,18 @@ export function buildAttemptReport(params: {
     stars = 1
   }
 
+  const finalHeadingErrorDeg =
+    trace.length > 0
+      ? Math.round(
+          Math.abs(
+            ((trace[trace.length - 1].theta - level.finish.heading + Math.PI * 3) %
+              (Math.PI * 2)) -
+              Math.PI,
+          ) *
+            (180 / Math.PI),
+        )
+      : undefined
+
   return {
     id: `${level.id}-${vehicle.id}-${Date.now()}`,
     levelId: level.id,
@@ -245,6 +257,7 @@ export function buildAttemptReport(params: {
     maxFrontSwingOffset,
     safePathDeviationAvg,
     safePathDeviationMax: devMax,
+    finalHeadingErrorDeg,
     score,
     stars,
     grade,

@@ -144,6 +144,30 @@ export function AnalysisTrace3D({
         </mesh>
       )}
 
+      {/* Start & End route markers for instant directional readability */}
+      {samples.length >= 2 && (
+        <>
+          <mesh position={[samples[0].center.x, 0.14, samples[0].center.z]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[0.28, 0.56, 20]} />
+            <meshBasicMaterial color="#38bdf8" side={THREE.DoubleSide} />
+          </mesh>
+          <mesh
+            position={[
+              samples[samples.length - 1].center.x,
+              0.14,
+              samples[samples.length - 1].center.z,
+            ]}
+            rotation={[-Math.PI / 2, 0, 0]}
+          >
+            <ringGeometry args={[0.28, 0.56, 20]} />
+            <meshBasicMaterial
+              color={report.completed ? '#10b981' : '#f59e0b'}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+        </>
+      )}
+
       {/* Front wheel trajectories (Amber = Front-end / steering arc) */}
       {layers.frontWheels && flPts.length >= 2 && (
         <>

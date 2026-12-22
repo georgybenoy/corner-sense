@@ -10,6 +10,12 @@ const DIFF_STYLE = {
   Advanced: 'border-rose-400/40 bg-rose-500/15 text-rose-300',
 } as const
 
+const MODE_LABEL: Record<string, string> = {
+  reverse: 'Reverse bay',
+  chicane: 'S-curve',
+  parking: 'Parking',
+}
+
 export function LevelSelect() {
   const levelId = useGameStore((s) => s.levelId)
   const vehicleId = useGameStore((s) => s.vehicleId)
@@ -19,43 +25,53 @@ export function LevelSelect() {
   const startRun = useGameStore((s) => s.startRun)
 
   const vehicle = VEHICLES[vehicleId]
+  const completedCount = LEVELS.filter((l) => bestScores[`${l.id}`] !== undefined).length
 
   return (
-    <div className="pointer-events-none fixed inset-0 flex flex-col justify-between p-6 md:p-10">
+    <div className="fixed inset-0 flex flex-col bg-[#0c141c]/35 p-4 backdrop-blur-[2px] md:p-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="mx-auto flex w-full max-w-6xl shrink-0 items-center justify-between gap-3">
         <button
           onClick={() => setScreen('menu')}
-          className="pointer-events-auto inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#101820]/80 px-4 py-2 text-sm font-medium text-white backdrop-blur-md transition hover:bg-[#1a2633]"
+          className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#101820]/88 px-3.5 py-2 text-sm font-medium text-white backdrop-blur-md transition hover:bg-[#1a2633]"
         >
           <ArrowLeft className="h-4 w-4" />
           Back
         </button>
-        <div className="pointer-events-auto rounded-xl border border-white/15 bg-[#101820]/75 px-4 py-2 text-xs text-slate-200 backdrop-blur-md">
-          Driving: <span className="font-semibold text-white">{vehicle.name}</span>
+
+        <div className="hidden items-center gap-2 rounded-xl border border-white/15 bg-[#101820]/85 px-4 py-2 text-xs text-slate-300 backdrop-blur-md sm:flex">
+          <span className="font-mono font-semibold text-white">
+            {completedCount}/{LEVELS.length}
+          </span>
+          <span>challenges cleared</span>
+        </div>
+
+        <div className="rounded-xl border border-white/15 bg-[#101820]/88 px-3.5 py-2 text-xs text-slate-200 backdrop-blur-md">
+          <span className="hidden text-slate-400 sm:inline">Driving: </span>
+          <span className="font-semibold text-white">{vehicle.name}</span>
           <button
             onClick={() => setScreen('vehicles')}
-            className="ml-2.5 text-sky-300 underline decoration-sky-400/50 underline-offset-2 hover:text-sky-200"
+            className="ml-2 text-sky-300 underline decoration-sky-400/50 underline-offset-2 hover:text-sky-200"
           >
             Change
           </button>
         </div>
       </div>
 
-      {/* Three challenge cards */}
-      <div className="mx-auto w-full max-w-5xl">
+      {/* Scrollable grid of all 7 challenges */}
+      <div className="cs-scroll mx-auto mt-4 w-full max-w-6xl flex-1 overflow-y-auto pr-1 pb-4">
         <motion.div
-          initial={{ opacity: 0, y: 14 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="mb-4"
+          transition={{ duration: 0.25 }}
+          className="mb-3"
         >
-          <h2 className="inline-block rounded-xl border border-white/15 bg-[#101820]/82 px-4 py-2 font-display text-2xl font-bold text-white shadow-lg backdrop-blur-md">
-            Select challenge
+          <h2 className="inline-block rounded-xl border border-white/15 bg-[#101820]/85 px-4 py-1.5 font-display text-xl font-bold text-white shadow-lg backdrop-blur-md md:text-2xl">
+            Select challenge ({LEVELS.length})
           </h2>
         </motion.div>
 
-        <div className="pointer-events-auto grid gap-4 md:grid-cols-3">
+        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
           {LEVELS.map((lvl) => {
             const active = lvl.id === levelId
             const best = bestScores[`${lvl.id}:${vehicleId}`]
@@ -65,80 +81,101 @@ export function LevelSelect() {
               .join(' ')
 
             return (
-              <motion.div
+              <div
                 key={lvl.id}
-                whileHover={{ y: -3 }}
                 onClick={() => setLevelId(lvl.id)}
-                className={`cursor-pointer rounded-2xl border p-5 shadow-2xl backdrop-blur-xl transition ${
+                className={`flex cursor-pointer flex-col justify-between rounded-2xl border p-4 shadow-xl backdrop-blur-xl transition ${
                   active
-                    ? 'border-sky-400/80 bg-[#0f1924]/92 ring-2 ring-sky-400/35'
-                    : 'border-white/15 bg-[#101820]/82 hover:border-white/30'
+                    ? 'border-sky-400/80 bg-[#0f1924]/94 ring-1 ring-sky-400/35'
+                    : 'border-white/15 bg-[#101820]/86 hover:border-white/30'
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <span className="font-mono text-xs font-semibold text-slate-400">
-                      {lvl.code}
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono text-[11px] font-semibold text-slate-400">
+                          {lvl.code}
+                        </span>
+                        {lvl.mode && MODE_LABEL[lvl.mode] && (
+                          <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-sky-200">
+                            {MODE_LABEL[lvl.mode]}
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="font-display text-base font-bold leading-snug text-white">
+                        {lvl.name}
+                      </h3>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${DIFF_STYLE[lvl.difficulty]}`}
+                    >
+                      {lvl.difficulty}
                     </span>
-                    <h3 className="font-display text-xl font-bold text-white">
-                      {lvl.name}
-                    </h3>
                   </div>
-                  <span
-                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${DIFF_STYLE[lvl.difficulty]}`}
-                  >
-                    {lvl.difficulty}
-                  </span>
+
+                  {/* Corner / environment schematic SVG */}
+                  <div className="my-3 flex h-24 items-center justify-center rounded-xl border border-white/10 bg-[#0b1218]/80">
+                    <svg viewBox="0 0 100 100" className="h-20 w-20">
+                      {lvl.diagramObstacles?.map((o, idx) => (
+                        <rect
+                          key={idx}
+                          x={o.x}
+                          y={o.z}
+                          width={o.w}
+                          height={o.h}
+                          rx="2"
+                          fill="#475569"
+                          stroke="#64748b"
+                          strokeWidth="1"
+                        />
+                      ))}
+                      <path
+                        d={pathD}
+                        fill="none"
+                        stroke="#334155"
+                        strokeWidth={lvl.mode === 'reverse' ? '10' : '15'}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d={pathD}
+                        fill="none"
+                        stroke={lvl.mode === 'reverse' ? '#f59e0b' : '#10b981'}
+                        strokeWidth="2.8"
+                        strokeDasharray="6 4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <circle
+                        cx={lvl.diagramPath[0].x}
+                        cy={lvl.diagramPath[0].z}
+                        r="4.5"
+                        fill="#0ea5e9"
+                      />
+                      <circle
+                        cx={lvl.diagramPath[lvl.diagramPath.length - 1].x}
+                        cy={lvl.diagramPath[lvl.diagramPath.length - 1].z}
+                        r="4.5"
+                        fill="#10b981"
+                      />
+                    </svg>
+                  </div>
+
+                  <div className="text-[11px] font-medium text-sky-300">
+                    {lvl.focusConcept}
+                  </div>
+                  <p className="mt-1 text-[11px] leading-snug text-slate-300">
+                    {lvl.objective}
+                  </p>
                 </div>
 
-                {/* Corner schematic SVG */}
-                <div className="my-4 flex h-24 items-center justify-center rounded-xl border border-white/10 bg-[#0b1218]/75">
-                  <svg viewBox="0 0 100 100" className="h-20 w-20">
-                    <path
-                      d={pathD}
-                      fill="none"
-                      stroke="#334155"
-                      strokeWidth="16"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d={pathD}
-                      fill="none"
-                      stroke="#10b981"
-                      strokeWidth="2.8"
-                      strokeDasharray="6 4"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <circle
-                      cx={lvl.diagramPath[0].x}
-                      cy={lvl.diagramPath[0].z}
-                      r="4.5"
-                      fill="#0ea5e9"
-                    />
-                    <circle
-                      cx={lvl.diagramPath[lvl.diagramPath.length - 1].x}
-                      cy={lvl.diagramPath[lvl.diagramPath.length - 1].z}
-                      r="4.5"
-                      fill="#10b981"
-                    />
-                  </svg>
-                </div>
-
-                <div className="text-xs font-medium text-sky-300">
-                  {lvl.focusConcept}
-                </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-                  {lvl.objective}
-                </p>
-
-                <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3">
-                  <div className="flex items-center gap-1.5 text-xs text-slate-300">
+                <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2.5">
+                  <div className="flex items-center gap-1.5 text-[11px] text-slate-300">
                     <Award className="h-3.5 w-3.5 text-amber-400" />
                     {best !== undefined ? (
                       <span className="font-mono font-semibold text-white">
-                        {best} ({vehicle.name.split(' ')[0]})
+                        {best}
                       </span>
                     ) : anyBest !== undefined ? (
                       <span className="font-mono text-slate-300">
@@ -153,23 +190,15 @@ export function LevelSelect() {
                       e.stopPropagation()
                       startRun(lvl.id, vehicleId)
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-3.5 py-1.5 font-display text-xs font-semibold text-slate-950 transition hover:bg-sky-400"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-3 py-1.5 font-display text-xs font-semibold text-slate-950 transition hover:bg-sky-400"
                   >
-                    <Play className="h-3.5 w-3.5 fill-current" />
+                    <Play className="h-3 w-3 fill-current" />
                     Drive
                   </button>
                 </div>
-              </motion.div>
+              </div>
             )
           })}
-        </div>
-      </div>
-
-      {/* Bottom tip */}
-      <div className="flex justify-center">
-        <div className="pointer-events-auto max-w-2xl rounded-xl border border-white/15 bg-[#101820]/75 px-4 py-2 text-center text-xs text-slate-200 backdrop-blur-md">
-          Tip: Try the same corner in the Sedan first, then switch to the Urban
-          Transit Bus to compare the swept envelopes in TURN TRACE.
         </div>
       </div>
     </div>

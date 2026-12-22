@@ -29,7 +29,10 @@ export function buildLocalCoachFeedback(
   if (!metrics.completed) {
     headline = 'Run stopped early'
     mainMistake = 'The vehicle never reached the finish bay.'
-    suggestedImprovement = `Finish threading the exit lane until the ${vehicle.name} sits straight inside the green box.`
+    suggestedImprovement =
+      level.id === 4
+        ? `Reverse slowly (S) into Bay 01 until the ${vehicle.name} sits straight inside the green dock box.`
+        : `Finish threading the exit lane until the ${vehicle.name} sits straight inside the green box.`
   } else if (innerHits.length > outerHits.length && metrics.totalCollisions > 0) {
     headline = 'Turned in too early'
     mainMistake = `Rear or inner side hit the curb/apex ${innerHits.length} time${innerHits.length > 1 ? 's' : ''}.`
@@ -75,34 +78,21 @@ export function buildLocalCoachFeedback(
     'Try a tighter corner or step up to a longer vehicle.'
 
   if (metrics.completed && metrics.totalCollisions === 0) {
-    if (level.id === 1 && vehicle.id === 'car') {
-      nextLevelId = 2
+    if (level.id < 7) {
+      nextLevelId = level.id + 1
+      recommendedNextChallenge = `Advance to Level ${nextLevelId} in the ${vehicle.name}.`
+    } else if (vehicle.id === 'car') {
+      nextLevelId = 7
       nextVehicleId = 'truck'
-      recommendedNextChallenge =
-        'Step up to The Tight Street in the delivery truck.'
-    } else if (level.id === 1) {
-      nextLevelId = 2
-      nextVehicleId = vehicle.id
-      recommendedNextChallenge = `Take the ${vehicle.name} into The Tight Street.`
-    } else if (level.id === 2 && vehicle.id !== 'bus') {
-      nextLevelId = 3
+      recommendedNextChallenge = 'Retry The Parking Challenge in the Box Delivery Truck.'
+    } else if (vehicle.id === 'truck') {
+      nextLevelId = 6
       nextVehicleId = 'bus'
-      recommendedNextChallenge =
-        'Try The Blind Corner in the transit bus.'
-    } else if (level.id < 3) {
-      nextLevelId = 3
-      nextVehicleId = vehicle.id
-      recommendedNextChallenge = `Take the ${vehicle.name} to The Blind Corner.`
-    } else if (vehicle.id !== 'bus') {
-      nextLevelId = 3
-      nextVehicleId = 'bus'
-      recommendedNextChallenge =
-        'Repeat The Blind Corner in the transit bus.'
+      recommendedNextChallenge = 'Take the Urban Transit Bus into The Urban Junction.'
     } else {
-      nextLevelId = 2
-      nextVehicleId = 'bus'
-      recommendedNextChallenge =
-        'Try The Tight Street left-hander cleanly in the transit bus.'
+      nextLevelId = 4
+      nextVehicleId = 'truck'
+      recommendedNextChallenge = 'Try a clean reverse dock in The Loading Dock with the Box Delivery Truck.'
     }
   } else {
     recommendedNextChallenge = `Retry ${level.name} in the ${vehicle.name} and aim for zero contacts.`

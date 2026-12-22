@@ -1,12 +1,16 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import type { LevelDef, SidewalkPolygon } from '../../types/game'
+import type { LevelDef, RoadSignProp, SidewalkPolygon } from '../../types/game'
 import {
   createAsphaltTexture,
   createBuildingFacadeTexture,
   createFinishPadTexture,
   createHazardStripeTexture,
+  createParkingConcreteTexture,
+  createRoadSignTexture,
   createSidewalkTexture,
+  createWarehouseTexture,
+  createYellowHazardTexture,
 } from '../../lib/textures'
 
 function SidewalkMesh({
@@ -200,23 +204,36 @@ function ParkedCar({
   depth: number
   color: string
 }) {
-  // Orient along X axis (width is length on road)
+  const isHorizontal = width >= depth
   const carLen = Math.max(width, depth)
   const carWid = Math.min(width, depth)
   return (
-    <group position={[x, 0, z]}>
+    <group position={[x, 0, z]} rotation={[0, isHorizontal ? 0 : Math.PI / 2, 0]}>
       <mesh position={[0, 0.56, 0]} castShadow receiveShadow>
         <boxGeometry args={[carLen, 0.56, carWid]} />
-        <meshStandardMaterial color={color} roughness={0.42} metalness={0.45} />
+        <meshStandardMaterial color={color} roughness={0.38} metalness={0.48} />
       </mesh>
       <mesh position={[-0.15, 1.12, 0]} castShadow>
         <boxGeometry args={[carLen * 0.52, 0.56, carWid - 0.22]} />
-        <meshStandardMaterial color="#1e293b" roughness={0.22} metalness={0.4} />
+        <meshStandardMaterial color="#1e293b" roughness={0.2} metalness={0.45} />
       </mesh>
       <mesh position={[-0.15, 1.4, 0]}>
         <boxGeometry args={[carLen * 0.44, 0.08, carWid - 0.26]} />
-        <meshStandardMaterial color={color} roughness={0.38} metalness={0.45} />
+        <meshStandardMaterial color={color} roughness={0.36} metalness={0.48} />
       </mesh>
+      {/* Headlights & taillights */}
+      {[-0.58, 0.58].map((zOff) => (
+        <mesh key={`phl-${zOff}`} position={[carLen * 0.5 + 0.01, 0.58, zOff]}>
+          <boxGeometry args={[0.04, 0.14, 0.34]} />
+          <meshStandardMaterial color="#fef9c3" emissive="#fef08a" emissiveIntensity={0.45} />
+        </mesh>
+      ))}
+      {[-0.58, 0.58].map((zOff) => (
+        <mesh key={`ptl-${zOff}`} position={[-carLen * 0.5 - 0.01, 0.6, zOff]}>
+          <boxGeometry args={[0.04, 0.14, 0.38]} />
+          <meshStandardMaterial color="#991b1b" emissive="#7f1d1d" emissiveIntensity={0.35} />
+        </mesh>
+      ))}
       {[-carLen * 0.3, carLen * 0.3].map((wx) =>
         [-carWid * 0.45, carWid * 0.45].map((wz) => (
           <mesh
@@ -230,6 +247,133 @@ function ParkedCar({
           </mesh>
         )),
       )}
+    </group>
+  )
+}
+
+function WarehouseBlock({
+  x,
+  z,
+  width,
+  depth,
+  height,
+  warehouseTex,
+}: {
+  x: number
+  z: number
+  width: number
+  depth: number
+  height: number
+  warehouseTex: THREE.CanvasTexture
+}) {
+  return (
+    <group position={[x, height * 0.5, z]}>
+      <mesh castShadow receiveShadow>
+        <boxGeometry args={[width, height, depth]} />
+        <meshStandardMaterial map={warehouseTex} roughness={0.72} metalness={0.22} />
+      </mesh>
+      {/* Roof lip trim */}
+      <mesh position={[0, height * 0.5 + 0.18, 0]} castShadow>
+        <boxGeometry args={[width + 0.4, 0.36, depth + 0.4]} />
+        <meshStandardMaterial color="#334155" roughness={0.68} metalness={0.3} />
+      </mesh>
+      {/* Rubber dock bumpers facing north (-Z) toward apron */}
+      {[-0.4, 4.8, 10.0].map((bx) => (
+        <mesh key={bx} position={[bx - 2.4, -height * 0.5 + 0.85, -depth * 0.5 - 0.12]}>
+          <boxGeometry args={[0.6, 0.42, 0.24]} />
+          <meshStandardMaterial color="#facc15" roughness={0.6} />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
+function ParkingPillar({
+  x,
+  z,
+  width,
+  depth,
+  height,
+  yellowHazardTex,
+}: {
+  x: number
+  z: number
+  width: number
+  depth: number
+  height: number
+  yellowHazardTex: THREE.CanvasTexture
+}) {
+  return (
+    <group position={[x, 0, z]}>
+      {/* Main concrete column */}
+      <mesh position={[0, height * 0.5, 0]} castShadow receiveShadow>
+        <boxGeometry args={[width, height, depth]} />
+        <meshStandardMaterial color="#cfd5dc" roughness={0.85} />
+      </mesh>
+      {/* High-visibility yellow/black base bumper wrap */}
+      <mesh position={[0, 0.72, 0]} castShadow>
+        <boxGeometry args={[width + 0.06, 1.15, depth + 0.06]} />
+        <meshStandardMaterial map={yellowHazardTex} roughness={0.45} />
+      </mesh>
+      {/* Concrete plinth */}
+      <mesh position={[0, 0.08, 0]}>
+        <boxGeometry args={[width + 0.16, 0.16, depth + 0.16]} />
+        <meshStandardMaterial color="#64748b" roughness={0.88} />
+      </mesh>
+    </group>
+  )
+}
+
+function CargoCrate({
+  x,
+  z,
+  width,
+  depth,
+  height,
+  color,
+}: {
+  x: number
+  z: number
+  width: number
+  depth: number
+  height: number
+  color: string
+}) {
+  return (
+    <group position={[x, height * 0.5, z]}>
+      <mesh castShadow receiveShadow>
+        <boxGeometry args={[width, height, depth]} />
+        <meshStandardMaterial color={color} roughness={0.84} metalness={0.05} />
+      </mesh>
+      {/* Horizontal wood banding trim */}
+      <mesh position={[0, height * 0.25, 0]}>
+        <boxGeometry args={[width + 0.05, 0.12, depth + 0.05]} />
+        <meshStandardMaterial color="#6b4f32" roughness={0.9} />
+      </mesh>
+      <mesh position={[0, -height * 0.25, 0]}>
+        <boxGeometry args={[width + 0.05, 0.12, depth + 0.05]} />
+        <meshStandardMaterial color="#6b4f32" roughness={0.9} />
+      </mesh>
+    </group>
+  )
+}
+
+function RoadSign({ sign }: { sign: RoadSignProp }) {
+  const tex = useMemo(() => createRoadSignTexture(sign.kind), [sign.kind])
+  useEffect(() => () => tex.dispose(), [tex])
+
+  return (
+    <group position={[sign.x, 0, sign.z]} rotation={[0, sign.rotation, 0]}>
+      {/* Galvanized steel pole */}
+      <mesh position={[0, 1.45, 0]} castShadow>
+        <cylinderGeometry args={[0.045, 0.055, 2.9, 8]} />
+        <meshStandardMaterial color="#64748b" roughness={0.45} metalness={0.65} />
+      </mesh>
+      {/* Sign plate (double-sided) */}
+      <mesh position={[0, 2.7, 0.06]} castShadow>
+        <planeGeometry args={[0.92, 0.92]} />
+        <meshStandardMaterial map={tex} transparent alphaTest={0.2} roughness={0.35} side={THREE.DoubleSide} />
+      </mesh>
     </group>
   )
 }
@@ -286,34 +430,38 @@ function StreetLamp({
 
 export function LevelScene({ level }: { level: LevelDef }) {
   const asphaltTex = useMemo(() => createAsphaltTexture(), [])
+  const concreteTex = useMemo(() => createParkingConcreteTexture(), [])
   const sidewalkTex = useMemo(() => createSidewalkTexture(), [])
   const finishTex = useMemo(() => createFinishPadTexture(), [])
   const hazardTex = useMemo(() => createHazardStripeTexture(), [])
+  const yellowHazardTex = useMemo(() => createYellowHazardTexture(), [])
+  const warehouseTex = useMemo(() => createWarehouseTexture(), [])
 
   useEffect(() => {
     return () => {
       asphaltTex.dispose()
+      concreteTex.dispose()
       sidewalkTex.dispose()
       finishTex.dispose()
       hazardTex.dispose()
+      yellowHazardTex.dispose()
+      warehouseTex.dispose()
     }
-  }, [asphaltTex, sidewalkTex, finishTex, hazardTex])
-
-  const finishRot = level.finish.heading + Math.PI / 2
+  }, [asphaltTex, concreteTex, sidewalkTex, finishTex, hazardTex, yellowHazardTex, warehouseTex])
 
   return (
     <group>
-      {/* Distant proving-ground grass ground plane */}
+      {/* Distant proving-ground ground plane */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, -0.04, 0]}
         receiveShadow
       >
         <planeGeometry args={[280, 280]} />
-        <meshStandardMaterial color="#9fb095" roughness={0.96} metalness={0} />
+        <meshStandardMaterial color={level.groundColor ?? '#9fb095'} roughness={0.96} metalness={0} />
       </mesh>
 
-      {/* Road asphalt decks */}
+      {/* Road asphalt / concrete decks */}
       {level.roadRects.map((r, i) => (
         <mesh
           key={`road-${i}`}
@@ -323,8 +471,8 @@ export function LevelScene({ level }: { level: LevelDef }) {
         >
           <planeGeometry args={[r.width, r.depth]} />
           <meshStandardMaterial
-            map={asphaltTex}
-            roughness={0.88}
+            map={r.surface === 'concrete' ? concreteTex : asphaltTex}
+            roughness={r.surface === 'concrete' ? 0.92 : 0.88}
             metalness={0.04}
           />
         </mesh>
@@ -379,21 +527,41 @@ export function LevelScene({ level }: { level: LevelDef }) {
         <meshStandardMaterial color="#38bdf8" roughness={0.6} transparent opacity={0.65} />
       </mesh>
 
-      {/* Checkered Finish Bay pad */}
-      <group
-        position={[level.finish.x, 0.024, level.finish.z]}
-        rotation={[0, finishRot, 0]}
-      >
+      {/* Exact world-aligned Finish Bay pad matching isInsideFinishZone bounds */}
+      <group position={[level.finish.x, 0.024, level.finish.z]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[level.finish.depth, level.finish.width]} />
-          <meshBasicMaterial map={finishTex} transparent opacity={0.95} depthWrite={false} />
+          <planeGeometry args={[level.finish.width, level.finish.depth]} />
+          <meshBasicMaterial
+            color="#10b981"
+            transparent
+            opacity={0.22}
+            depthWrite={false}
+          />
+        </mesh>
+        {/* Crisp perimeter outline */}
+        <lineSegments position={[0, 0.015, 0]}>
+          <edgesGeometry args={[new THREE.BoxGeometry(level.finish.width, 0.01, level.finish.depth)]} />
+          <lineBasicMaterial color="#10b981" />
+        </lineSegments>
+        {/* Oriented checkered FINISH decal */}
+        <mesh
+          rotation={[-Math.PI / 2, 0, level.finish.heading]}
+          position={[0, 0.01, 0]}
+        >
+          <planeGeometry
+            args={[
+              Math.min(level.finish.width, level.finish.depth) * 0.88,
+              Math.min(level.finish.width, level.finish.depth) * 0.88,
+            ]}
+          />
+          <meshBasicMaterial map={finishTex} transparent opacity={0.92} depthWrite={false} />
         </mesh>
         {/* Subtle vertical corner marker beacons */}
         {[
-          [-level.finish.depth * 0.48, -level.finish.width * 0.48],
-          [level.finish.depth * 0.48, -level.finish.width * 0.48],
-          [-level.finish.depth * 0.48, level.finish.width * 0.48],
-          [level.finish.depth * 0.48, level.finish.width * 0.48],
+          [-level.finish.width * 0.49, -level.finish.depth * 0.49],
+          [level.finish.width * 0.49, -level.finish.depth * 0.49],
+          [-level.finish.width * 0.49, level.finish.depth * 0.49],
+          [level.finish.width * 0.49, level.finish.depth * 0.49],
         ].map(([bx, bz], i) => (
           <mesh key={i} position={[bx, 0.45, bz]}>
             <cylinderGeometry args={[0.06, 0.08, 0.9, 8]} />
@@ -440,6 +608,45 @@ export function LevelScene({ level }: { level: LevelDef }) {
             />
           )
         }
+        if (obs.kind === 'warehouse' && obs.shape === 'box') {
+          return (
+            <WarehouseBlock
+              key={obs.id}
+              x={obs.x}
+              z={obs.z}
+              width={obs.width}
+              depth={obs.depth}
+              height={obs.height}
+              warehouseTex={warehouseTex}
+            />
+          )
+        }
+        if (obs.kind === 'pillar' && obs.shape === 'box') {
+          return (
+            <ParkingPillar
+              key={obs.id}
+              x={obs.x}
+              z={obs.z}
+              width={obs.width}
+              depth={obs.depth}
+              height={obs.height}
+              yellowHazardTex={yellowHazardTex}
+            />
+          )
+        }
+        if (obs.kind === 'crate' && obs.shape === 'box') {
+          return (
+            <CargoCrate
+              key={obs.id}
+              x={obs.x}
+              z={obs.z}
+              width={obs.width}
+              depth={obs.depth}
+              height={obs.height}
+              color={obs.color ?? '#b48a5a'}
+            />
+          )
+        }
         if (obs.kind === 'barrier' && obs.shape === 'box') {
           return (
             <group
@@ -463,12 +670,15 @@ export function LevelScene({ level }: { level: LevelDef }) {
         return null
       })}
 
-      {/* Trees & streetlamps */}
+      {/* Trees, streetlamps & road signs */}
       {level.trees.map((t, i) => (
         <Tree key={`tr-${i}`} x={t.x} z={t.z} scale={t.scale} />
       ))}
       {level.lamps.map((l, i) => (
         <StreetLamp key={`lm-${i}`} x={l.x} z={l.z} rotation={l.rotation} />
+      ))}
+      {level.signs?.map((s, i) => (
+        <RoadSign key={`sg-${i}`} sign={s} />
       ))}
     </group>
   )
