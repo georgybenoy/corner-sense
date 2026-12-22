@@ -89,7 +89,7 @@ export function DrivingHud() {
       {/* TOP BAR */}
       <div className="flex flex-wrap items-start justify-between gap-2 lg:flex-nowrap">
         {/* Top-left: Objective & Vehicle */}
-        <div className="pointer-events-auto max-w-full rounded-xl border border-white/15 bg-[#0e1721]/92 px-3 py-2 shadow-xl backdrop-blur-md sm:max-w-[300px] sm:shrink-0 sm:px-3.5 lg:max-w-[340px]">
+        <div className="pointer-events-auto max-w-full rounded-xl border border-white/15 bg-[#0e1721]/92 px-3 py-2 shadow-xl backdrop-blur-none sm:max-w-[300px] sm:shrink-0 sm:px-3.5 lg:max-w-[340px]">
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
             <span className="rounded bg-sky-500/20 px-1.5 py-0.5 font-mono font-semibold text-sky-300">
               {level.code}
@@ -107,22 +107,22 @@ export function DrivingHud() {
 
         {/* Top-center: Collision, lane violation, traffic proximity, or finish-bay prompt */}
         {hud.lastHitText ? (
-          <div className="hidden items-center gap-1.5 whitespace-nowrap rounded-xl border border-rose-400/50 bg-rose-950/92 px-3 py-2 text-xs font-semibold text-rose-200 shadow-lg backdrop-blur-md md:flex">
+          <div className="hidden items-center gap-1.5 whitespace-nowrap rounded-xl border border-rose-400/50 bg-rose-950/92 px-3 py-2 text-xs font-semibold text-rose-200 shadow-lg backdrop-blur-none md:flex">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-rose-400" />
             {hud.lastHitText}
           </div>
         ) : hud.laneAlertText ? (
-          <div className="flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-400/60 bg-amber-950/92 px-3 py-2 text-xs font-semibold text-amber-200 shadow-lg backdrop-blur-md">
+          <div className="flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-400/60 bg-amber-950/92 px-3 py-2 text-xs font-semibold text-amber-200 shadow-lg backdrop-blur-none">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
             {hud.laneAlertText}
           </div>
         ) : hud.trafficAlertText ? (
-          <div className="flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-400/50 bg-[#1f1910]/92 px-3 py-2 text-xs font-semibold text-amber-200 shadow-lg backdrop-blur-md">
+          <div className="flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-400/50 bg-[#1f1910]/92 px-3 py-2 text-xs font-semibold text-amber-200 shadow-lg backdrop-blur-none">
             <span className="h-2 w-2 rounded-full bg-amber-400" />
             {hud.trafficAlertText}
           </div>
         ) : hud.finishPrompt ? (
-          <div className="flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-400/60 bg-emerald-950/90 px-3 py-2 text-xs font-semibold text-emerald-200 shadow-lg backdrop-blur-md">
+          <div className="flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-400/60 bg-emerald-950/90 px-3 py-2 text-xs font-semibold text-emerald-200 shadow-lg backdrop-blur-none">
             <span className="h-2 w-2 rounded-full bg-emerald-400" />
             {hud.finishPrompt}
           </div>
@@ -131,7 +131,7 @@ export function DrivingHud() {
         {/* Top-right: Controls & counters */}
         <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
           <div
-            className={`flex items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 font-mono text-xs font-semibold backdrop-blur-md ${
+            className={`flex items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 font-mono text-xs font-semibold backdrop-blur-none ${
               hud.collisionCount > 0
                 ? 'border-rose-400/50 bg-rose-950/90 text-rose-200'
                 : 'border-white/15 bg-[#101820]/86 text-white'
@@ -146,7 +146,7 @@ export function DrivingHud() {
           <button
             onClick={() => window.dispatchEvent(new Event('cornersense:inspect'))}
             title="Inspect TURN TRACE now"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/40 bg-[#101820]/80 px-3 py-2 text-xs font-medium text-sky-300 backdrop-blur-md transition hover:bg-sky-500/20"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/40 bg-[#101820]/80 px-3 py-2 text-xs font-medium text-sky-300 backdrop-blur-none transition hover:bg-sky-500/20"
           >
             <LineChart className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Trace</span>
@@ -155,7 +155,7 @@ export function DrivingHud() {
           <button
             onClick={toggleTraceLive}
             title="Toggle live trace lines (T)"
-            className={`rounded-xl border p-2 backdrop-blur-md transition ${
+            className={`rounded-xl border p-2 backdrop-blur-none transition ${
               showTraceLive
                 ? 'border-sky-400/70 bg-[#0d2436]/92 text-sky-300 hover:bg-[#12324a]'
                 : 'border-white/15 bg-[#101820]/86 text-slate-300 hover:bg-white/15'
@@ -171,7 +171,7 @@ export function DrivingHud() {
           <button
             onClick={cycleCamera}
             title={`Camera: ${cameraMode} (C)`}
-            className="inline-flex items-center gap-1 rounded-xl border border-white/20 bg-[#0e1721]/92 px-2.5 py-2 text-xs font-medium text-white backdrop-blur-md transition hover:bg-[#1a2938]"
+            className="inline-flex items-center gap-1 rounded-xl border border-white/20 bg-[#0e1721]/92 px-2.5 py-2 text-xs font-medium text-white backdrop-blur-none transition hover:bg-[#1a2938]"
           >
             <Camera className="h-4 w-4 text-slate-200" />
             <span className="hidden uppercase sm:inline">{cameraMode}</span>
@@ -180,7 +180,7 @@ export function DrivingHud() {
           <button
             onClick={toggleMute}
             title="Toggle audio"
-            className="rounded-xl border border-white/20 bg-[#0e1721]/92 p-2 text-white backdrop-blur-md transition hover:bg-[#1a2938]"
+            className="rounded-xl border border-white/20 bg-[#0e1721]/92 p-2 text-white backdrop-blur-none transition hover:bg-[#1a2938]"
           >
             {muted ? (
               <VolumeX className="h-4 w-4 text-slate-400" />
@@ -192,7 +192,7 @@ export function DrivingHud() {
           <button
             onClick={restartRun}
             title="Restart (R)"
-            className="rounded-xl border border-white/20 bg-[#0e1721]/92 p-2 text-white backdrop-blur-md transition hover:bg-[#1a2938]"
+            className="rounded-xl border border-white/20 bg-[#0e1721]/92 p-2 text-white backdrop-blur-none transition hover:bg-[#1a2938]"
           >
             <RotateCcw className="h-4 w-4" />
           </button>
@@ -200,7 +200,7 @@ export function DrivingHud() {
           <button
             onClick={togglePause}
             title="Pause (Esc)"
-            className="rounded-xl border border-white/20 bg-[#0e1721]/92 p-2 text-white backdrop-blur-md transition hover:bg-[#1a2938]"
+            className="rounded-xl border border-white/20 bg-[#0e1721]/92 p-2 text-white backdrop-blur-none transition hover:bg-[#1a2938]"
           >
             <Pause className="h-4 w-4" />
           </button>
@@ -210,7 +210,7 @@ export function DrivingHud() {
       {/* BOTTOM COCKPIT CLUSTER */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         {/* Live geometric clearance pills */}
-        <div className="pointer-events-auto flex items-center gap-2 rounded-xl border border-white/15 bg-[#101820]/82 p-2 backdrop-blur-md">
+        <div className="pointer-events-auto flex items-center gap-2 rounded-xl border border-white/15 bg-[#101820]/82 p-2 backdrop-blur-none">
           <div
             className={`rounded-lg border px-2.5 py-1.5 font-mono text-xs ${clearanceClass(hud.frontClearanceM)}`}
           >
@@ -266,7 +266,7 @@ export function DrivingHud() {
         </div>
 
         {/* Center speedometer + gear + steering indicator */}
-        <div className="pointer-events-auto flex items-center gap-4 rounded-2xl border border-white/15 bg-[#101820]/86 px-5 py-2.5 shadow-2xl backdrop-blur-xl">
+        <div className="pointer-events-auto flex items-center gap-4 rounded-2xl border border-white/15 bg-[#0f1722]/94 px-5 py-2.5 shadow-2xl">
           {/* Gear pill */}
           <div className="flex flex-col items-center">
             <span className="text-[10px] text-slate-400">Gear</span>
@@ -312,7 +312,7 @@ export function DrivingHud() {
         </div>
 
         {/* Right: Time & Distance */}
-        <div className="pointer-events-auto flex items-center gap-3 rounded-xl border border-white/15 bg-[#101820]/82 px-3.5 py-2 font-mono text-xs text-white backdrop-blur-md">
+        <div className="pointer-events-auto flex items-center gap-3 rounded-xl border border-white/15 bg-[#101820]/82 px-3.5 py-2 font-mono text-xs text-white backdrop-blur-none">
           <div>
             <span className="block font-sans text-[10px] text-slate-400">
               Time
