@@ -770,8 +770,8 @@ function SimulationWorld() {
 
   return (
     <>
-      <color attach="background" args={['#d2e2f0']} />
-      <fog attach="fog" args={['#d2e2f0', 68, 185]} />
+      <color attach="background" args={['#d5e3ef']} />
+      <fog attach="fog" args={['#d5e3ef', 48, 150]} />
 
       {/* Natural daylight proving-ground lighting */}
       <hemisphereLight args={['#e6f1fb', '#6c7a63', 0.95]} />

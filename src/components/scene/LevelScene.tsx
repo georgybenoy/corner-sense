@@ -394,9 +394,10 @@ function CitySurroundings({
 }) {
   const buildingRef = useRef<THREE.InstancedMesh>(null)
   const roofRef = useRef<THREE.InstancedMesh>(null)
-  const treeRef = useRef<THREE.InstancedMesh>(null)
+  const treeCanopyRef = useRef<THREE.InstancedMesh>(null)
+  const treeTrunkRef = useRef<THREE.InstancedMesh>(null)
 
-  const { continuations, bldgMatrices, bldgColors, treeMatrices } = useMemo(() => {
+  const { continuations, bldgMatrices, bldgColors, canopyMatrices, trunkMatrices } = useMemo(() => {
     // Compute outer footprint covering all playable roads & sidewalks
     let minX = level.spawn.x - 10
     let maxX = level.spawn.x + 10
@@ -418,7 +419,7 @@ function CitySurroundings({
       }
     }
 
-    // Visual road continuations past exit & behind entry for open-road challenges
+    // Extend open streets far past the fog fade limit so road ends are NEVER visible
     const conts: Array<{
       x: number
       z: number
@@ -427,27 +428,23 @@ function CitySurroundings({
       axis: 'x' | 'z'
     }> = []
 
-    const extLen = 65
+    const extLen = 200
     if (level.mode !== 'reverse' && level.mode !== 'parking') {
       const h = level.finish.heading
-      // Facing north (-Z): extend further north
       if (Math.abs(h) < 0.35) {
         const road = level.roadRects[level.roadRects.length - 1]
         const edgeZ = road.z - road.depth * 0.5
         conts.push({ x: road.x, z: edgeZ - extLen * 0.5, width: road.width, depth: extLen, axis: 'z' })
       } else if (Math.abs(h + Math.PI / 2) < 0.35) {
-        // Facing east (+X): extend further east
         const road = level.roadRects[1] ?? level.roadRects[0]
         const edgeX = road.x + road.width * 0.5
         conts.push({ x: edgeX + extLen * 0.5, z: road.z, width: extLen, depth: road.depth, axis: 'x' })
       } else if (Math.abs(h - Math.PI / 2) < 0.35) {
-        // Facing west (-X): extend further west
         const road = level.roadRects[1] ?? level.roadRects[0]
         const edgeX = road.x - road.width * 0.5
         conts.push({ x: edgeX - extLen * 0.5, z: road.z, width: extLen, depth: road.depth, axis: 'x' })
       }
 
-      // Also extend entry street south behind spawn
       const entry = level.roadRects[0]
       if (entry && entry.depth > entry.width) {
         const edgeZ = entry.z + entry.depth * 0.5
@@ -455,8 +452,7 @@ function CitySurroundings({
       }
     }
 
-    // Check if candidate rectangle overlaps playable core OR any road continuation corridor
-    const pad = 6.0
+    const pad = 8.0
     const overlapsAny = (cx: number, cz: number, hw: number, hd: number) => {
       if (
         cx + hw > minX - pad &&
@@ -467,8 +463,8 @@ function CitySurroundings({
         return true
       }
       for (const c of conts) {
-        const chw = c.width * 0.5 + 5.5
-        const chd = c.depth * 0.5 + 5.5
+        const chw = c.width * 0.5 + 8.0
+        const chd = c.depth * 0.5 + 8.0
         if (
           cx + hw > c.x - chw &&
           cx - hw < c.x + chw &&
@@ -481,61 +477,67 @@ function CitySurroundings({
       return false
     }
 
-    // Seeded PRNG so layout is crisp & consistent per level
+    // Seeded PRNG for natural spaced neighborhood blocks & properly trunked trees
     let seed = 4100 + level.id * 917
     const rand = () => {
       seed = (seed * 16807) % 2147483647
       return (seed - 1) / 2147483646
     }
 
-    const palette = ['#cbd5e1', '#d6cfc4', '#b8c3ce', '#c7cfd6', '#d9d4cb', '#bfc9d2', '#d2d7dc']
+    const palette = ['#d6dce2', '#dcd6cc', '#c9d1d9', '#d2d8de', '#e0dbd2', '#c8d0d7']
     const bMats: THREE.Matrix4[] = []
-    const rMats: THREE.Matrix4[] = []
     const bCols: THREE.Color[] = []
-    const tMats: THREE.Matrix4[] = []
+    const cMats: THREE.Matrix4[] = []
+    const trMats: THREE.Matrix4[] = []
 
     const centerX = (minX + maxX) * 0.5
     const centerZ = (minZ + maxZ) * 0.5
-    const step = 22
-    const range = 116
+    const step = 28
+    const range = 148
     const dummy = new THREE.Object3D()
 
     for (let gx = -range; gx <= range; gx += step) {
       for (let gz = -range; gz <= range; gz += step) {
-        const x = centerX + gx + (rand() - 0.5) * 4.5
-        const z = centerZ + gz + (rand() - 0.5) * 4.5
-        const w = 10 + rand() * 8
-        const d = 10 + rand() * 8
-        if (overlapsAny(x, z, w * 0.5, d * 0.5)) continue
+        const x = centerX + gx + (rand() - 0.5) * 9.0
+        const z = centerZ + gz + (rand() - 0.5) * 9.0
+        // Leave organic open green parks / gaps instead of a rigid corridor wall
+        const isPark = rand() < 0.3
+        if (!isPark) {
+          const w = 11 + rand() * 8
+          const d = 11 + rand() * 8
+          if (overlapsAny(x, z, w * 0.5, d * 0.5)) continue
 
-        const distFromCore = Math.hypot(x - centerX, z - centerZ)
-        // Taller skyline gently further back for natural urban silhouette
-        const height = 7 + rand() * 14 + Math.max(0, (distFromCore - 45) * 0.14)
+          const distFromCore = Math.hypot(x - centerX, z - centerZ)
+          const height = 6.5 + rand() * 9.5 + Math.max(0, (distFromCore - 55) * 0.1)
 
-        dummy.position.set(x, height * 0.5, z)
-        dummy.rotation.set(0, 0, 0)
-        dummy.scale.set(w, height, d)
-        dummy.updateMatrix()
-        bMats.push(dummy.matrix.clone())
+          dummy.position.set(x, height * 0.5, z)
+          dummy.rotation.set(0, 0, 0)
+          dummy.scale.set(w, height, d)
+          dummy.updateMatrix()
+          bMats.push(dummy.matrix.clone())
+          bCols.push(new THREE.Color(palette[Math.floor(rand() * palette.length)]))
+        }
 
-        dummy.position.set(x, height + 0.25, z)
-        dummy.scale.set(w + 0.4, 0.5, d + 0.4)
-        dummy.updateMatrix()
-        rMats.push(dummy.matrix.clone())
+        // Properly grounded trees (brown trunk + green canopy) along lawns & avenue edges
+        const treeCount = isPark ? 3 : 1
+        for (let k = 0; k < treeCount; k++) {
+          const tx = x + (rand() - 0.5) * 16
+          const tz = z + (rand() - 0.5) * 16
+          if (overlapsAny(tx, tz, 2.5, 2.5)) continue
+          const sc = 0.85 + rand() * 0.55
 
-        bCols.push(new THREE.Color(palette[Math.floor(rand() * palette.length)]))
+          // Trunk sits from y=0 to y=2.6*sc
+          dummy.position.set(tx, 1.3 * sc, tz)
+          dummy.rotation.set(0, 0, 0)
+          dummy.scale.set(sc, sc, sc)
+          dummy.updateMatrix()
+          trMats.push(dummy.matrix.clone())
 
-        // Scatter a low-poly tree near every second block
-        if (rand() < 0.55) {
-          const tx = x + (rand() > 0.5 ? 1 : -1) * (w * 0.5 + 2.6)
-          const tz = z + (rand() - 0.5) * d * 0.7
-          if (!overlapsAny(tx, tz, 2.0, 2.0)) {
-            const sc = 1.4 + rand() * 0.9
-            dummy.position.set(tx, sc * 1.45, tz)
-            dummy.scale.set(sc, sc * 1.1, sc)
-            dummy.updateMatrix()
-            tMats.push(dummy.matrix.clone())
-          }
+          // Canopy sits atop trunk at y=3.2*sc
+          dummy.position.set(tx, 3.2 * sc, tz)
+          dummy.scale.set(sc * 1.15, sc * 1.05, sc * 1.15)
+          dummy.updateMatrix()
+          cMats.push(dummy.matrix.clone())
         }
       }
     }
@@ -544,14 +546,16 @@ function CitySurroundings({
       continuations: conts,
       bldgMatrices: bMats,
       bldgColors: bCols,
-      treeMatrices: tMats,
+      canopyMatrices: cMats,
+      trunkMatrices: trMats,
     }
   }, [level])
 
   useEffect(() => {
     const bMesh = buildingRef.current
     const rMesh = roofRef.current
-    const tMesh = treeRef.current
+    const cMesh = treeCanopyRef.current
+    const tMesh = treeTrunkRef.current
     if (bMesh) {
       bldgMatrices.forEach((m, i) => {
         bMesh.setMatrixAt(i, m)
@@ -568,36 +572,44 @@ function CitySurroundings({
         const scl = new THREE.Vector3()
         bm.decompose(pos, quat, scl)
         const rm = new THREE.Matrix4().compose(
-          new THREE.Vector3(pos.x, scl.y + 0.22, pos.z),
+          new THREE.Vector3(pos.x, scl.y + 0.2, pos.z),
           quat,
-          new THREE.Vector3(scl.x + 0.35, 0.45, scl.z + 0.35),
+          new THREE.Vector3(scl.x + 0.35, 0.4, scl.z + 0.35),
         )
         rMesh.setMatrixAt(i, rm)
       })
       rMesh.instanceMatrix.needsUpdate = true
     }
+    if (cMesh) {
+      canopyMatrices.forEach((m, i) => cMesh.setMatrixAt(i, m))
+      cMesh.instanceMatrix.needsUpdate = true
+    }
     if (tMesh) {
-      treeMatrices.forEach((m, i) => tMesh.setMatrixAt(i, m))
+      trunkMatrices.forEach((m, i) => tMesh.setMatrixAt(i, m))
       tMesh.instanceMatrix.needsUpdate = true
     }
-  }, [bldgMatrices, bldgColors, treeMatrices])
+  }, [bldgMatrices, bldgColors, canopyMatrices, trunkMatrices])
 
-  // Subtle architectural facade shared by all background skyline blocks
-  const skylineTex = useMemo(() => createBuildingFacadeTexture('#dce2e8'), [])
+  // Subtle soft plaster/window texture (muted low-contrast so background stays calm)
+  const skylineTex = useMemo(() => {
+    const t = createBuildingFacadeTexture('#e2e7ec')
+    t.repeat.set(1, 1)
+    return t
+  }, [])
   useEffect(() => () => skylineTex.dispose(), [skylineTex])
 
   return (
     <group>
-      {/* Visual road continuations extending smoothly into the city horizon */}
+      {/* Visual road continuations disappearing smoothly into horizon fog */}
       {continuations.map((c, i) => {
         const swWidth = 4.2
+        const dashCount = Math.floor(200 / 4.2)
         return (
           <group key={`cont-${i}`}>
             <mesh rotation={[-Math.PI / 2, 0, 0]} position={[c.x, -0.004, c.z]} receiveShadow>
               <planeGeometry args={[c.width, c.depth]} />
               <meshStandardMaterial map={asphaltTex} roughness={0.9} metalness={0.04} />
             </mesh>
-            {/* Continuation sidewalks flanking both sides */}
             {c.axis === 'z' ? (
               <>
                 <mesh position={[c.x - c.width * 0.5 - swWidth * 0.5, 0.09, c.z]} receiveShadow>
@@ -608,12 +620,11 @@ function CitySurroundings({
                   <boxGeometry args={[swWidth, 0.18, c.depth]} />
                   <meshStandardMaterial map={sidewalkTex} color="#cdd2d6" roughness={0.9} />
                 </mesh>
-                {/* Continuing dashed center line */}
-                {Array.from({ length: 16 }).map((_, j) => (
+                {Array.from({ length: dashCount }).map((_, j) => (
                   <mesh
                     key={j}
                     rotation={[-Math.PI / 2, 0, 0]}
-                    position={[c.x, 0.012, c.z - c.depth * 0.46 + j * 4.0]}
+                    position={[c.x, 0.012, c.z - c.depth * 0.49 + j * 4.2]}
                   >
                     <planeGeometry args={[0.14, 1.9]} />
                     <meshStandardMaterial color="#e2e8f0" roughness={0.8} />
@@ -630,11 +641,11 @@ function CitySurroundings({
                   <boxGeometry args={[c.width, 0.18, swWidth]} />
                   <meshStandardMaterial map={sidewalkTex} color="#cdd2d6" roughness={0.9} />
                 </mesh>
-                {Array.from({ length: 16 }).map((_, j) => (
+                {Array.from({ length: dashCount }).map((_, j) => (
                   <mesh
                     key={j}
                     rotation={[-Math.PI / 2, 0, Math.PI * 0.5]}
-                    position={[c.x - c.width * 0.46 + j * 4.0, 0.012, c.z]}
+                    position={[c.x - c.width * 0.49 + j * 4.2, 0.012, c.z]}
                   >
                     <planeGeometry args={[0.14, 1.9]} />
                     <meshStandardMaterial color="#e2e8f0" roughness={0.8} />
@@ -646,7 +657,7 @@ function CitySurroundings({
         )
       })}
 
-      {/* Instanced surrounding city skyline blocks */}
+      {/* Instanced low-key surrounding buildings */}
       {bldgMatrices.length > 0 && (
         <>
           <instancedMesh
@@ -655,19 +666,25 @@ function CitySurroundings({
             receiveShadow
           >
             <boxGeometry args={[1, 1, 1]} />
-            <meshStandardMaterial map={skylineTex} roughness={0.84} metalness={0.04} />
+            <meshStandardMaterial map={skylineTex} roughness={0.88} metalness={0.02} />
           </instancedMesh>
           <instancedMesh ref={roofRef} args={[undefined, undefined, bldgMatrices.length]}>
             <boxGeometry args={[1, 1, 1]} />
-            <meshStandardMaterial color="#dde3e9" roughness={0.88} />
+            <meshStandardMaterial color="#e3e8ed" roughness={0.9} />
           </instancedMesh>
         </>
       )}
 
-      {/* Instanced surrounding city trees */}
-      {treeMatrices.length > 0 && (
-        <instancedMesh ref={treeRef} args={[undefined, undefined, treeMatrices.length]}>
-          <dodecahedronGeometry args={[1.15, 0]} />
+      {/* Properly trunked instanced trees */}
+      {trunkMatrices.length > 0 && (
+        <instancedMesh ref={treeTrunkRef} args={[undefined, undefined, trunkMatrices.length]}>
+          <cylinderGeometry args={[0.18, 0.25, 2.6, 7]} />
+          <meshStandardMaterial color="#6b4f3a" roughness={0.95} />
+        </instancedMesh>
+      )}
+      {canopyMatrices.length > 0 && (
+        <instancedMesh ref={treeCanopyRef} args={[undefined, undefined, canopyMatrices.length]}>
+          <dodecahedronGeometry args={[1.35, 0]} />
           <meshStandardMaterial color="#587c52" roughness={0.9} />
         </instancedMesh>
       )}
@@ -748,13 +765,13 @@ export function LevelScene({ level }: { level: LevelDef }) {
 
   return (
     <group>
-      {/* Distant proving-ground ground plane */}
+      {/* Distant proving-ground ground plane extending smoothly past horizon fog */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, -0.04, 0]}
         receiveShadow
       >
-        <planeGeometry args={[280, 280]} />
+        <planeGeometry args={[620, 620]} />
         <meshStandardMaterial color={level.groundColor ?? '#9fb095'} roughness={0.96} metalness={0} />
       </mesh>
 
