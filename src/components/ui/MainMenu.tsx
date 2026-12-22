@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Compass, Flag, Play, Truck } from 'lucide-react'
+import { Flag, Play, Truck } from 'lucide-react'
 import { getLevelById } from '../../config/levels'
 import { VEHICLES } from '../../config/vehicles'
 import { useGameStore } from '../../store/useGameStore'
@@ -15,16 +15,8 @@ export function MainMenu() {
 
   return (
     <div className="pointer-events-none fixed inset-0 flex flex-col justify-between p-6 md:p-10">
-      {/* Top minimal wordmark */}
-      <div className="flex items-center justify-between">
-        <div className="pointer-events-auto inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-[#101820]/75 px-3.5 py-1.5 backdrop-blur-md">
-          <Compass className="h-4 w-4 text-sky-400" />
-          <span className="font-display text-xs font-semibold tracking-wider text-white">
-            LARPATHON 2026
-          </span>
-        </div>
-
-        {/* Semantic color legend */}
+      {/* Top semantic color legend */}
+      <div className="flex items-center justify-end">
         <div className="hidden items-center gap-4 rounded-full border border-white/15 bg-[#101820]/70 px-4 py-1.5 text-xs text-slate-200 backdrop-blur-md sm:flex">
           <span className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-amber-400" />

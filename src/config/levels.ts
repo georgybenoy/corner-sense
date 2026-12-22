@@ -57,17 +57,17 @@ function bezierQuad(p0: Vec2, p1: Vec2, p2: Vec2, steps = 18): Vec2[] {
 // ============================================================
 const l1InnerArc = roundedCornerArc(9.0, 0.0, 4.0, Math.PI, Math.PI * 1.5, 16)
 const l1SafePath = smoothTurnPath([
-  { x: 0.2, z: 22 },
-  { x: 0.0, z: 12 },
-  { x: -0.6, z: 4 },
+  { x: -1.8, z: 22 },
+  { x: -1.8, z: 12 },
+  { x: -1.8, z: 3.5 },
   ...bezierQuad(
-    { x: -0.6, z: 4 },
-    { x: -0.6, z: -8.6 },
-    { x: 11.5, z: -9.0 },
+    { x: -1.8, z: 3.5 },
+    { x: -1.8, z: -11.0 },
+    { x: 11.5, z: -11.0 },
     18,
   ).slice(1),
-  { x: 20, z: -9.0 },
-  { x: 28, z: -9.0 },
+  { x: 20, z: -11.0 },
+  { x: 28, z: -11.0 },
 ])
 
 const LEVEL_1: LevelDef = {
@@ -251,7 +251,7 @@ const LEVEL_1: LevelDef = {
   safePath: l1SafePath,
   finish: {
     x: 26.5,
-    z: -9.0,
+    z: -10.6,
     width: 5.4,
     depth: 4.8,
     heading: -Math.PI / 2,
@@ -278,17 +278,17 @@ const LEVEL_1: LevelDef = {
 // ============================================================
 const l2InnerArc = roundedCornerArc(-5.6, -2.8, 1.8, 0, -Math.PI * 0.5, 14)
 const l2SafePath = smoothTurnPath([
-  { x: 1.5, z: 22 },
-  { x: 1.7, z: 10 },
-  { x: 2.0, z: 1.5 },
+  { x: -1.3, z: 22 },
+  { x: -1.3, z: 10 },
+  { x: -1.2, z: 1.5 },
   ...bezierQuad(
-    { x: 2.0, z: 1.5 },
-    { x: 2.0, z: -9.2 },
-    { x: -10.5, z: -8.6 },
+    { x: -1.2, z: 1.5 },
+    { x: -1.2, z: -6.8 },
+    { x: -10.5, z: -6.8 },
     18,
   ).slice(1),
-  { x: -18, z: -8.0 },
-  { x: -28, z: -8.0 },
+  { x: -18, z: -6.7 },
+  { x: -28, z: -6.7 },
 ])
 
 const LEVEL_2: LevelDef = {
@@ -478,7 +478,7 @@ const LEVEL_2: LevelDef = {
   safePath: l2SafePath,
   finish: {
     x: -28.0,
-    z: -8.3,
+    z: -6.9,
     width: 5.2,
     depth: 4.4,
     heading: Math.PI / 2,
@@ -506,17 +506,17 @@ const LEVEL_2: LevelDef = {
 // ============================================================
 const l3InnerArc = roundedCornerArc(6.2, -3.0, 2.0, Math.PI, Math.PI * 1.5, 14)
 const l3SafePath = smoothTurnPath([
-  { x: -1.1, z: 24 },
-  { x: -1.1, z: 12 },
-  { x: -1.4, z: 2.0 },
+  { x: -1.5, z: 24 },
+  { x: -1.5, z: 12 },
+  { x: -1.5, z: 2.0 },
   ...bezierQuad(
-    { x: -1.4, z: 2.0 },
-    { x: -1.2, z: -9.8 },
-    { x: 11.5, z: -9.2 },
+    { x: -1.5, z: 2.0 },
+    { x: -1.4, z: -10.8 },
+    { x: 11.2, z: -10.6 },
     20,
   ).slice(1),
-  { x: 19.5, z: -8.5 },
-  { x: 29.0, z: -8.5 },
+  { x: 18.8, z: -9.6 },
+  { x: 29.0, z: -10.6 },
 ])
 
 const LEVEL_3: LevelDef = {
@@ -738,7 +738,7 @@ const LEVEL_3: LevelDef = {
   safePath: l3SafePath,
   finish: {
     x: 28.5,
-    z: -9.0,
+    z: -10.4,
     width: 5.4,
     depth: 4.6,
     heading: -Math.PI / 2,
@@ -913,12 +913,12 @@ const LEVEL_4: LevelDef = {
 const l5Corner1Arc = roundedCornerArc(9.0, 0.0, 4.0, Math.PI, Math.PI * 1.5, 14)
 const l5Corner2Arc = roundedCornerArc(20.0, -18.0, 4.0, Math.PI * 0.5, 0, 14)
 const l5SafePath = smoothTurnPath([
-  { x: 0.0, z: 22 },
-  { x: -0.4, z: 6 },
-  ...bezierQuad({ x: -0.4, z: 6 }, { x: -0.5, z: -9.5 }, { x: 11.5, z: -9.5 }, 14).slice(1),
-  { x: 18.5, z: -9.5 },
-  ...bezierQuad({ x: 18.5, z: -9.5 }, { x: 29.0, z: -9.5 }, { x: 29.0, z: -21.0 }, 14).slice(1),
-  { x: 29.0, z: -31.0 },
+  { x: -1.8, z: 22 },
+  { x: -1.8, z: 6 },
+  ...bezierQuad({ x: -1.8, z: 6 }, { x: -1.8, z: -11.2 }, { x: 11.5, z: -11.2 }, 14).slice(1),
+  { x: 17.5, z: -11.2 },
+  ...bezierQuad({ x: 17.5, z: -11.2 }, { x: 26.8, z: -11.2 }, { x: 26.8, z: -21.0 }, 14).slice(1),
+  { x: 26.8, z: -31.0 },
 ])
 
 const LEVEL_5: LevelDef = {
@@ -1031,7 +1031,7 @@ const LEVEL_5: LevelDef = {
   ],
   safePath: l5SafePath,
   finish: {
-    x: 29.0,
+    x: 27.0,
     z: -32.0,
     width: 4.8,
     depth: 5.8,
@@ -1057,11 +1057,11 @@ const LEVEL_5: LevelDef = {
 // ============================================================
 const l6SwArc = roundedCornerArc(-7.4, -2.0, 2.2, 0, -Math.PI * 0.5, 14)
 const l6SafePath = smoothTurnPath([
-  { x: 1.6, z: 22 },
-  { x: 1.8, z: 6 },
-  ...bezierQuad({ x: 1.8, z: 6 }, { x: 1.8, z: -10.0 }, { x: -11.0, z: -9.6 }, 16).slice(1),
-  { x: -21.0, z: -9.4 },
-  { x: -28.0, z: -9.4 },
+  { x: -1.8, z: 22 },
+  { x: -1.8, z: 5 },
+  ...bezierQuad({ x: -1.8, z: 5 }, { x: -1.6, z: -6.8 }, { x: -11.0, z: -6.8 }, 16).slice(1),
+  { x: -21.0, z: -6.8 },
+  { x: -28.0, z: -6.8 },
 ])
 
 const LEVEL_6: LevelDef = {
@@ -1186,7 +1186,7 @@ const LEVEL_6: LevelDef = {
   safePath: l6SafePath,
   finish: {
     x: -28.5,
-    z: -9.2,
+    z: -7.2,
     width: 5.6,
     depth: 4.8,
     heading: Math.PI / 2,
