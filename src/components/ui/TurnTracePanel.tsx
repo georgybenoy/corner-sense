@@ -355,7 +355,7 @@ export function TurnTracePanel() {
               <RotateCcw className="h-3.5 w-3.5" />
               Retry
             </button>
-            {report.levelId < 7 ? (
+            {report.levelId < 15 ? (
               <button
                 onClick={() => startRun(report.levelId + 1, report.vehicleId)}
                 className="rounded-lg border border-white/15 bg-white/6 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-white/12"

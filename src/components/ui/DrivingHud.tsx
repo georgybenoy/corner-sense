@@ -330,6 +330,19 @@ export function DrivingHud() {
               {hud.distanceTraveled.toFixed(1)}m
             </span>
           </div>
+          {hud.checkpointsTotal > 0 && (
+            <>
+              <div className="h-6 w-px bg-white/15" />
+              <div>
+                <span className="block font-sans text-[10px] text-slate-400">
+                  CP
+                </span>
+                <span className="font-semibold text-sky-300">
+                  {hud.checkpointsHit}/{hud.checkpointsTotal}
+                </span>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import type { TrafficSpawnDef } from '../types/game'
+import type { LevelDef, TrafficSpawnDef } from '../types/game'
 
 /**
  * Progressive, deterministic, Indian left-side AI traffic routes per level.
@@ -215,6 +215,11 @@ export const LEVEL_TRAFFIC: Record<number, TrafficSpawnDef[]> = {
   ],
 }
 
-export function getTrafficDefsForLevel(levelId: number): TrafficSpawnDef[] {
-  return LEVEL_TRAFFIC[levelId] ?? []
+export function getTrafficDefsForLevel(
+  levelOrId: number | LevelDef,
+): TrafficSpawnDef[] {
+  if (typeof levelOrId !== 'number') {
+    return levelOrId.trafficDefs ?? LEVEL_TRAFFIC[levelOrId.id] ?? []
+  }
+  return LEVEL_TRAFFIC[levelOrId] ?? []
 }

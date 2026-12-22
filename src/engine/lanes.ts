@@ -25,6 +25,13 @@ export function buildLaneCorridor(level: LevelDef): LaneCorridor {
   if (level.mode === 'reverse' || level.mode === 'parking') {
     return { centerline: [], roadHalfWidth: 16, enabled: false }
   }
+  if (level.laneCenterline && level.laneCenterline.length >= 2) {
+    return {
+      enabled: true,
+      roadHalfWidth: level.roadHalfWidth ?? 5.0,
+      centerline: level.laneCenterline,
+    }
+  }
 
   // Derive smooth road centerline points directly from each level's actual road decks
   switch (level.id) {

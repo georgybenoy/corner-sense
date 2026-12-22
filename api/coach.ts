@@ -23,7 +23,7 @@ function asNonEmptyString(val: unknown, maxLen = 420): string | null {
 
 function asLevelId(val: unknown, fallback: number): number {
   const n = typeof val === 'number' ? Math.round(val) : Number(val)
-  if (n >= 1 && n <= 7) return n
+  if (n >= 1 && n <= 15) return n
   return fallback
 }
 
@@ -94,7 +94,7 @@ function isValidPayload(val: unknown): val is CoachRequestPayload {
   if (typeof v.name !== 'string' || (v.id !== 'car' && v.id !== 'truck' && v.id !== 'bus')) {
     return false
   }
-  if (typeof l.name !== 'string' || typeof l.id !== 'number' || l.id < 1 || l.id > 7) {
+  if (typeof l.name !== 'string' || typeof l.id !== 'number' || l.id < 1 || l.id > 15) {
     return false
   }
   if (typeof m.completed !== 'boolean' || !Number.isFinite(m.score)) {
@@ -198,21 +198,17 @@ function buildLocalFeedback(payload: CoachRequestPayload): CoachFeedback {
   let recommendedNextChallenge = 'Try a tighter corner or step up to a longer vehicle.'
 
   if (metrics.completed && totalCollisions === 0) {
-    if (level.id < 7) {
+    if (level.id < 15) {
       nextLevelId = level.id + 1
       recommendedNextChallenge = `Advance to Level ${nextLevelId} in the ${vehicle.name}.`
-    } else if (vehicle.id === 'car') {
-      nextLevelId = 7
-      nextVehicleId = 'truck'
-      recommendedNextChallenge = 'Retry The Parking Challenge in the Box Delivery Truck.'
-    } else if (vehicle.id === 'truck') {
-      nextLevelId = 6
+    } else if (vehicle.id !== 'bus') {
+      nextLevelId = 15
       nextVehicleId = 'bus'
-      recommendedNextChallenge = 'Take the Urban Transit Bus into The Urban Junction.'
+      recommendedNextChallenge = 'Repeat The Final Drive in the 11.2 m Urban Transit Bus.'
     } else {
-      nextLevelId = 4
-      nextVehicleId = 'truck'
-      recommendedNextChallenge = 'Try a clean reverse dock in The Loading Dock with the Box Delivery Truck.'
+      nextLevelId = 13
+      nextVehicleId = 'bus'
+      recommendedNextChallenge = 'Master The Hill Road switchbacks cleanly in the Urban Transit Bus.'
     }
   } else {
     recommendedNextChallenge = `Retry ${level.name} in the ${vehicle.name} and aim for zero contacts.`
@@ -245,7 +241,7 @@ ${JSON.stringify(payload)}
 Rules:
 - Use only the exact numbers provided. Never fabricate collisions, clearances, or driving behavior.
 - Keep every field direct, concise, and practical. No hype or filler phrasing.
-- Recommend a logical next challenge (level 1 to 7; vehicle "car", "truck", or "bus").
+- Recommend a logical next challenge (level 1 to 15; vehicle "car", "truck", or "bus").
 
 Required JSON keys:
 {
@@ -255,7 +251,7 @@ Required JSON keys:
   "geometryExplanation": "Explain how wheelbase and overhang produced that path",
   "suggestedImprovement": "Concrete steering timing, road position, and speed adjustment",
   "recommendedNextChallenge": "One sentence recommending what to try next",
-  "recommendedNextLevelId": 1 | 2 | 3 | 4 | 5 | 6 | 7,
+  "recommendedNextLevelId": 1..15,
   "recommendedNextVehicleId": "car" | "truck" | "bus",
   "confidenceNote": "Short note confirming analysis basis"
 }`

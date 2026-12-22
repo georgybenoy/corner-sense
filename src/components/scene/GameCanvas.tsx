@@ -43,7 +43,7 @@ import { AnalysisTrace3D, SafePathLine } from './TurnTrace3D'
 import { TrafficVehicles, type TrafficMeshHandle } from './TrafficVehicles'
 import { VehicleModel, type LiveVehicleVisualState } from './VehicleModel'
 
-const MAX_LIVE_SAMPLES = 900
+const MAX_LIVE_SAMPLES = 2400
 
 function createPreallocatedLineGeo(maxPts: number): THREE.BufferGeometry {
   const geo = new THREE.BufferGeometry()
@@ -143,12 +143,13 @@ function SimulationWorld() {
   const level = useMemo(() => getLevelById(levelId), [levelId])
   const laneCorridor = useMemo(() => buildLaneCorridor(level), [level])
   const initialTrafficStates = useMemo(
-    () => createTrafficInstances(getTrafficDefsForLevel(levelId)).map((t) => t.state),
-    [levelId],
+    () => createTrafficInstances(getTrafficDefsForLevel(level)).map((t) => t.state),
+    [level],
   )
 
   const { camera } = useThree()
   const vehicleGroupRef = useRef<THREE.Group>(null)
+  const sunRef = useRef<THREE.DirectionalLight>(null)
   const trafficRef = useRef<TrafficMeshHandle>(null)
   const orbitRef = useRef<OrbitControlsImpl>(null)
 
@@ -218,6 +219,7 @@ function SimulationWorld() {
     trafficCollisions: number
     minTrafficClearance: number
     trafficAlertText: string | null
+    passedCheckpoints: Set<string>
     previewTime: number
     camInitialized: boolean
   }>({
@@ -248,10 +250,11 @@ function SimulationWorld() {
     hitFlash: 0,
     lastHitText: null,
     laneTracker: createLaneTracker(laneCorridor),
-    traffic: createTrafficInstances(getTrafficDefsForLevel(levelId)),
+    traffic: createTrafficInstances(getTrafficDefsForLevel(level)),
     trafficCollisions: 0,
     minTrafficClearance: 10,
     trafficAlertText: null,
+    passedCheckpoints: new Set(),
     previewTime: 0,
     camInitialized: false,
   })
@@ -287,10 +290,11 @@ function SimulationWorld() {
     sim.hitFlash = 0
     sim.lastHitText = null
     sim.laneTracker = createLaneTracker(laneCorridor)
-    sim.traffic = createTrafficInstances(getTrafficDefsForLevel(level.id))
+    sim.traffic = createTrafficInstances(getTrafficDefsForLevel(level))
     sim.trafficCollisions = 0
     sim.minTrafficClearance = 10
     sim.trafficAlertText = null
+    sim.passedCheckpoints = new Set()
     trafficRef.current?.sync(sim.traffic.map((t) => t.state))
     sim.camInitialized = false
     liveVisualRef.current.steerAngle = 0
@@ -573,6 +577,19 @@ function SimulationWorld() {
       const laneEval = evaluateLaneDiscipline(sim.state, laneCorridor, vehicle)
       updateLaneTracker(sim.laneTracker, laneEval, sim.state.speed, sim.elapsedTime, dt)
 
+      // Check intermediate campaign checkpoints (L8–L15)
+      if (level.checkpoints && level.checkpoints.length > 0) {
+        for (const cp of level.checkpoints) {
+          if (sim.passedCheckpoints.has(cp.id)) continue
+          if (
+            Math.abs(sim.state.center.x - cp.x) <= cp.width * 0.55 &&
+            Math.abs(sim.state.center.z - cp.z) <= cp.depth * 0.55
+          ) {
+            sim.passedCheckpoints.add(cp.id)
+          }
+        }
+      }
+
       // Telemetry stats
       const absSpeed = Math.abs(sim.state.speed)
       sim.speedSum += absSpeed
@@ -678,6 +695,17 @@ function SimulationWorld() {
       // Decay hit flash
       sim.hitFlash = Math.max(0, sim.hitFlash - dt * 1.4)
 
+      // Keep directional sunlight shadow frustum centered on player for crisp shadows on long routes
+      if (sunRef.current) {
+        sunRef.current.position.set(
+          sim.state.center.x + 32,
+          46,
+          sim.state.center.z + 26,
+        )
+        sunRef.current.target.position.set(sim.state.center.x, 0, sim.state.center.z)
+        sunRef.current.target.updateMatrixWorld()
+      }
+
       // Smooth HUD snapshot updates (~20 Hz)
       sim.hudTimer += dt
       if (sim.hudTimer >= 0.05) {
@@ -710,6 +738,8 @@ function SimulationWorld() {
           laneViolations: sim.laneTracker.laneViolations,
           laneAlertText: sim.laneTracker.alertText,
           trafficAlertText: sim.trafficAlertText,
+          checkpointsHit: sim.passedCheckpoints.size,
+          checkpointsTotal: level.checkpoints?.length ?? 0,
           progressPct,
         })
       }
@@ -854,11 +884,19 @@ function SimulationWorld() {
   return (
     <>
       <color attach="background" args={['#d5e3ef']} />
-      <fog attach="fog" args={['#d5e3ef', 48, 150]} />
+      <fog
+        attach="fog"
+        args={
+          isAnalysis
+            ? ['#d5e3ef', Math.max(180, level.overview.height * 1.8), Math.max(600, level.overview.height * 4.5)]
+            : ['#d5e3ef', 48, 150]
+        }
+      />
 
       {/* Natural daylight proving-ground lighting */}
       <hemisphereLight args={['#e6f1fb', '#6c7a63', 0.95]} />
       <directionalLight
+        ref={sunRef}
         position={[32, 46, 26]}
         intensity={1.65}
         color="#fff6e6"
@@ -957,7 +995,7 @@ function SimulationWorld() {
           enableDamping
           dampingFactor={0.08}
           minDistance={12}
-          maxDistance={85}
+          maxDistance={Math.max(140, level.overview.height * 2.2)}
           maxPolarAngle={Math.PI * 0.46}
         />
       )}
@@ -971,7 +1009,7 @@ export function GameCanvas() {
       <Canvas
         shadows="percentage"
         dpr={[1, 2]}
-        camera={{ fov: 48, near: 0.2, far: 300, position: [0, 12, 34] }}
+        camera={{ fov: 48, near: 0.2, far: 1200, position: [0, 12, 34] }}
         gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.04 }}
       >
         <SimulationWorld />

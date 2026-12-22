@@ -9,7 +9,7 @@ function asNonEmptyString(val: unknown, maxLen = 420): string | null {
 
 function asLevelId(val: unknown, fallback: number): number {
   const n = typeof val === 'number' ? Math.round(val) : Number(val)
-  if (n >= 1 && n <= 7) return n
+  if (n >= 1 && n <= 15) return n
   return fallback
 }
 

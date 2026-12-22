@@ -56,10 +56,9 @@ export function MainMenu() {
             See the turn before you make it.
           </p>
           <p className="mt-4 text-sm leading-relaxed text-slate-300">
-            Drive a sedan, delivery truck, and transit bus across 7 corners,
-            reverse docks, S-bends, and parking bays. Feel how wheelbase and
-            overhang pull the rear wheels inside and swing the nose wide, then
-            inspect your path in{' '}
+            Drive a sedan, delivery truck, and transit bus across a 15-level
+            campaign of tight corners, reverse docks, traffic boulevards, and
+            city circuits. Watch your swept envelope in{' '}
             <span className="font-medium text-white">TURN TRACE</span>.
           </p>
 

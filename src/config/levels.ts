@@ -1,5 +1,8 @@
 import type { LevelDef, Obstacle, Vec2 } from '../types/game'
 import { lerp, roundedCornerArc } from '../engine/math2d'
+import { CAMPAIGN_LEVELS, CHAPTERS } from './campaignLevels'
+
+export { CHAPTERS }
 
 /** Helper: place a row of curb circle colliders tracing an inner sidewalk arc */
 function arcCurbObstacles(
@@ -1349,13 +1352,14 @@ const LEVEL_7: LevelDef = {
 }
 
 export const LEVELS: LevelDef[] = [
-  LEVEL_1,
-  LEVEL_2,
-  LEVEL_3,
-  LEVEL_4,
-  LEVEL_5,
-  LEVEL_6,
-  LEVEL_7,
+  { ...LEVEL_1, chapter: 1, routeLengthM: 48, estDurationS: 16 },
+  { ...LEVEL_2, chapter: 1, routeLengthM: 50, estDurationS: 19 },
+  { ...LEVEL_3, chapter: 1, routeLengthM: 54, estDurationS: 22 },
+  { ...LEVEL_4, chapter: 2, routeLengthM: 22, estDurationS: 24 },
+  { ...LEVEL_5, chapter: 2, routeLengthM: 88, estDurationS: 26 },
+  { ...LEVEL_6, chapter: 2, routeLengthM: 56, estDurationS: 22 },
+  { ...LEVEL_7, chapter: 3, routeLengthM: 40, estDurationS: 22 },
+  ...CAMPAIGN_LEVELS,
 ]
 
 export function getLevelById(id: number): LevelDef {

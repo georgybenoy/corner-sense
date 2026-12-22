@@ -32,6 +32,8 @@ export interface LiveHudSnapshot {
   laneViolations: number
   laneAlertText: string | null
   trafficAlertText: string | null
+  checkpointsHit: number
+  checkpointsTotal: number
   progressPct: number
 }
 
@@ -67,6 +69,8 @@ const DEFAULT_HUD: LiveHudSnapshot = {
   laneViolations: 0,
   laneAlertText: null,
   trafficAlertText: null,
+  checkpointsHit: 0,
+  checkpointsTotal: 0,
   progressPct: 0,
 }
 

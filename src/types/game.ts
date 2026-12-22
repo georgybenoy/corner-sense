@@ -255,6 +255,25 @@ export interface LaneTelemetrySummary {
   trafficCollisions: number
   minTrafficClearanceM: number
 }
+export type ChapterId = 1 | 2 | 3 | 4 | 5
+
+export interface ChapterDef {
+  id: ChapterId
+  title: string
+  subtitle: string
+  levelIds: number[]
+}
+
+export interface CheckpointDef {
+  id: string
+  x: number
+  z: number
+  width: number
+  depth: number
+  /** Heading along road direction (radians) */
+  heading: number
+}
+
 export interface FinishZone {
   x: number
   z: number
@@ -278,6 +297,20 @@ export interface LevelDef {
   turnDirection: 'right' | 'left'
   /** Gameplay challenge type */
   mode?: 'forward' | 'reverse' | 'chicane' | 'parking'
+  /** Optional chapter assignment (1..5) */
+  chapter?: ChapterId
+  /** Actual measured route length in meters (computed from safePath) */
+  routeLengthM?: number
+  /** Estimated completion duration in seconds */
+  estDurationS?: number
+  /** Optional road centerline for lane discipline on generated long routes */
+  laneCenterline?: Vec2[]
+  /** Road half-width used by lane discipline */
+  roadHalfWidth?: number
+  /** Optional intermediate checkpoints for long routes */
+  checkpoints?: CheckpointDef[]
+  /** Optional generated traffic routes embedded directly with the level */
+  trafficDefs?: TrafficSpawnDef[]
   /** Decorative ground signprops */
   signs?: RoadSignProp[]
   /** Optional ground surface tint outside road decks */

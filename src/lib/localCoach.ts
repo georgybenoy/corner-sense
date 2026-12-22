@@ -92,21 +92,17 @@ export function buildLocalCoachFeedback(
     'Try a tighter corner or step up to a longer vehicle.'
 
   if (metrics.completed && metrics.totalCollisions === 0) {
-    if (level.id < 7) {
+    if (level.id < 15) {
       nextLevelId = level.id + 1
       recommendedNextChallenge = `Advance to Level ${nextLevelId} in the ${vehicle.name}.`
-    } else if (vehicle.id === 'car') {
-      nextLevelId = 7
-      nextVehicleId = 'truck'
-      recommendedNextChallenge = 'Retry The Parking Challenge in the Box Delivery Truck.'
-    } else if (vehicle.id === 'truck') {
-      nextLevelId = 6
+    } else if (vehicle.id !== 'bus') {
+      nextLevelId = 15
       nextVehicleId = 'bus'
-      recommendedNextChallenge = 'Take the Urban Transit Bus into The Urban Junction.'
+      recommendedNextChallenge = 'Repeat The Final Drive in the 11.2 m Urban Transit Bus.'
     } else {
-      nextLevelId = 4
-      nextVehicleId = 'truck'
-      recommendedNextChallenge = 'Try a clean reverse dock in The Loading Dock with the Box Delivery Truck.'
+      nextLevelId = 13
+      nextVehicleId = 'bus'
+      recommendedNextChallenge = 'Master The Hill Road switchbacks cleanly in the Urban Transit Bus.'
     }
   } else {
     recommendedNextChallenge = `Retry ${level.name} in the ${vehicle.name} and aim for zero contacts.`

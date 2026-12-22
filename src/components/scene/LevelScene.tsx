@@ -452,9 +452,22 @@ function CitySurroundings({
       }
     }
 
+    // Check if candidate rectangle overlaps playable core OR any road segment/continuation
     const pad = 8.0
+    const isLongRoute = Boolean(level.laneCenterline && level.laneCenterline.length > 0)
     const overlapsAny = (cx: number, cz: number, hw: number, hd: number) => {
-      if (
+      if (isLongRoute) {
+        for (const r of level.roadRects) {
+          if (
+            cx + hw > r.x - r.width * 0.5 - 12 &&
+            cx - hw < r.x + r.width * 0.5 + 12 &&
+            cz + hd > r.z - r.depth * 0.5 - 12 &&
+            cz - hd < r.z + r.depth * 0.5 + 12
+          ) {
+            return true
+          }
+        }
+      } else if (
         cx + hw > minX - pad &&
         cx - hw < maxX + pad &&
         cz + hd > minZ - pad &&
@@ -492,8 +505,8 @@ function CitySurroundings({
 
     const centerX = (minX + maxX) * 0.5
     const centerZ = (minZ + maxZ) * 0.5
-    const step = 28
-    const range = 148
+    const step = 32
+    const range = level.laneCenterline ? 220 : 148
     const dummy = new THREE.Object3D()
 
     for (let gx = -range; gx <= range; gx += step) {
@@ -768,10 +781,10 @@ export function LevelScene({ level }: { level: LevelDef }) {
       {/* Distant proving-ground ground plane extending smoothly past horizon fog */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, -0.04, 0]}
+        position={[level.overview.x, -0.04, level.overview.z]}
         receiveShadow
       >
-        <planeGeometry args={[620, 620]} />
+        <planeGeometry args={[1200, 1200]} />
         <meshStandardMaterial color={level.groundColor ?? '#9fb095'} roughness={0.96} metalness={0} />
       </mesh>
 
@@ -840,6 +853,29 @@ export function LevelScene({ level }: { level: LevelDef }) {
         <planeGeometry args={[3.4, 0.32]} />
         <meshStandardMaterial color="#38bdf8" roughness={0.6} transparent opacity={0.65} />
       </mesh>
+
+      {/* Intermediate checkpoints for longer campaign routes (L8–L15) */}
+      {level.checkpoints?.map((cp) => (
+        <group
+          key={cp.id}
+          position={[cp.x, 0.022, cp.z]}
+          rotation={[0, cp.heading, 0]}
+        >
+          <mesh rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[cp.width, cp.depth]} />
+            <meshBasicMaterial
+              color="#0ea5e9"
+              transparent
+              opacity={0.14}
+              depthWrite={false}
+            />
+          </mesh>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.008, 0]}>
+            <planeGeometry args={[cp.width, 0.24]} />
+            <meshBasicMaterial color="#38bdf8" transparent opacity={0.78} />
+          </mesh>
+        </group>
+      ))}
 
       {/* Exact world-aligned Finish Bay pad matching isInsideFinishZone bounds */}
       <group position={[level.finish.x, 0.024, level.finish.z]}>
