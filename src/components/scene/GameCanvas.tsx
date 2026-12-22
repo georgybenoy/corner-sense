@@ -683,25 +683,24 @@ function SimulationWorld() {
     }
 
     // === VEHICLE SELECT SHOWCASE CAMERA ===
-    // Frame vehicle in the left half of the viewport so the right-hand spec panel never covers it
+    // Frame vehicle cleanly left-of-center so the right-hand spec panel never occludes even the 11.2m bus
     if (screen === 'vehicles') {
       sim.previewTime += dt
       const t = sim.previewTime
-      const angle = Math.sin(t * 0.25) * 0.35 - 0.62
-      const r = 5.4 + vehicle.length * 0.88
+      const angle = Math.sin(t * 0.25) * 0.28 - 0.68
+      const r = 6.2 + vehicle.length * 0.98
       const camX = sim.state.center.x + Math.sin(angle) * r
       const camZ = sim.state.center.z + Math.cos(angle) * r
-      scratchDesired.set(camX, 2.5 + vehicle.height * 0.82, camZ)
-      // Shift look target toward camera-right so the vehicle renders cleanly left-of-center
+      scratchDesired.set(camX, 2.7 + vehicle.height * 0.85, camZ)
       const dirX = Math.cos(angle)
       const dirZ = -Math.sin(angle)
-      const rightOffset = 1.6 + vehicle.length * 0.2
+      const rightOffset = 2.2 + vehicle.length * 0.27
       scratchTarget.set(
         sim.state.center.x + dirX * rightOffset,
         vehicle.height * 0.42,
         sim.state.center.z + dirZ * rightOffset,
       )
-      camera.position.lerp(scratchDesired, 1 - Math.exp(-3.2 * dt))
+      camera.position.lerp(scratchDesired, 1 - Math.exp(-3.4 * dt))
       camera.lookAt(scratchTarget)
       sim.camInitialized = false
     }

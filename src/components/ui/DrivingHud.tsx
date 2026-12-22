@@ -87,9 +87,9 @@ export function DrivingHud() {
       )}
 
       {/* TOP BAR */}
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         {/* Top-left: Objective & Vehicle */}
-        <div className="pointer-events-auto max-w-xs shrink-0 rounded-xl border border-white/15 bg-[#101820]/86 px-3.5 py-2 shadow-xl backdrop-blur-md sm:max-w-sm">
+        <div className="pointer-events-auto max-w-full rounded-xl border border-white/15 bg-[#101820]/86 px-3 py-2 shadow-xl backdrop-blur-md sm:max-w-sm sm:shrink-0 sm:px-3.5">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
             <span className="rounded bg-sky-500/20 px-1.5 py-0.5 font-mono font-semibold text-sky-300">
               {level.code}
@@ -100,7 +100,7 @@ export function DrivingHud() {
             <span className="text-slate-500">·</span>
             <span className="whitespace-nowrap text-slate-300">{vehicle.name}</span>
           </div>
-          <p className="mt-0.5 text-[11px] leading-snug text-slate-300">
+          <p className="mt-0.5 hidden text-[11px] leading-snug text-slate-300 sm:block">
             {level.objective}
           </p>
         </div>

@@ -185,25 +185,25 @@ export function VehicleSelect() {
 
       {/* Bottom vehicle switcher strip */}
       <div className="flex justify-center">
-        <div className="pointer-events-auto grid grid-cols-3 gap-2.5 rounded-2xl border border-white/15 bg-[#101820]/82 p-2 shadow-2xl backdrop-blur-xl">
+        <div className="pointer-events-auto grid w-full max-w-xl grid-cols-3 gap-1.5 rounded-2xl border border-white/15 bg-[#101820]/82 p-1.5 shadow-2xl backdrop-blur-xl sm:w-auto sm:gap-2.5 sm:p-2">
           {VEHICLE_LIST.map((item) => {
             const active = item.id === vehicleId
             return (
               <button
                 key={item.id}
                 onClick={() => setVehicleId(item.id)}
-                className={`min-w-[140px] rounded-xl px-4 py-2.5 text-left transition md:min-w-[180px] ${
+                className={`min-w-0 rounded-xl px-2.5 py-2 text-left transition sm:min-w-[165px] sm:px-4 sm:py-2.5 ${
                   active
                     ? 'bg-sky-500 text-slate-950 shadow-md'
                     : 'bg-white/5 text-white hover:bg-white/12'
                 }`}
               >
                 <div
-                  className={`text-[10px] font-medium ${active ? 'text-slate-900/75' : 'text-slate-400'}`}
+                  className={`truncate text-[10px] font-medium ${active ? 'text-slate-900/75' : 'text-slate-400'}`}
                 >
-                  {item.length.toFixed(1)} m · {item.width.toFixed(2)} m wide
+                  {item.length.toFixed(1)} m · {item.width.toFixed(2)} m
                 </div>
-                <div className="font-display text-sm font-bold">
+                <div className="truncate font-display text-xs font-bold sm:text-sm">
                   {item.name}
                 </div>
               </button>
