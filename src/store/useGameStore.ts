@@ -4,6 +4,7 @@ import type {
   CameraMode,
   CoachFeedback,
   CollisionEvent,
+  LaneStatus,
   ScreenId,
   VehicleId,
 } from '../types/game'
@@ -27,6 +28,10 @@ export interface LiveHudSnapshot {
   lastHitFlash: number
   lastHitText: string | null
   finishPrompt: string | null
+  laneStatus: LaneStatus
+  laneViolations: number
+  laneAlertText: string | null
+  trafficAlertText: string | null
   progressPct: number
 }
 
@@ -58,6 +63,10 @@ const DEFAULT_HUD: LiveHudSnapshot = {
   lastHitFlash: 0,
   lastHitText: null,
   finishPrompt: null,
+  laneStatus: 'correct',
+  laneViolations: 0,
+  laneAlertText: null,
+  trafficAlertText: null,
   progressPct: 0,
 }
 

@@ -76,7 +76,7 @@ const LEVEL_1: LevelDef = {
   focusConcept: 'Turning radius & smooth steering entry',
   objective: 'Round the corner cleanly and stop inside the finish bay.',
   turnDirection: 'right',
-  spawn: { x: 0.0, z: 20.5, theta: 0 },
+  spawn: { x: -1.8, z: 20.5, theta: 0 },
   overview: { x: 10.5, z: 2.5, height: 48 },
   worldBounds: { minX: -32, maxX: 52, minZ: -38, maxZ: 44 },
   roadRects: [
@@ -297,7 +297,7 @@ const LEVEL_2: LevelDef = {
   focusConcept: 'Rear-wheel off-tracking & delayed turn-in',
   objective: 'Swing wide before turning left so your rear inner wheel clears the curb.',
   turnDirection: 'left',
-  spawn: { x: 1.2, z: 20.5, theta: 0 },
+  spawn: { x: -1.3, z: 20.5, theta: 0 },
   overview: { x: -10.0, z: 2.5, height: 48 },
   worldBounds: { minX: -52, maxX: 28, minZ: -38, maxZ: 44 },
   roadRects: [
@@ -525,7 +525,7 @@ const LEVEL_3: LevelDef = {
   focusConcept: 'Front-end swing & combined clearance judgment',
   objective: 'Clear the outer cones with your front overhang while keeping rear wheels off the bollard corner.',
   turnDirection: 'right',
-  spawn: { x: -0.6, z: 22.0, theta: 0 },
+  spawn: { x: -1.5, z: 22.0, theta: 0 },
   overview: { x: 10.5, z: 2.5, height: 50 },
   worldBounds: { minX: -32, maxX: 52, minZ: -38, maxZ: 46 },
   roadRects: [
@@ -928,7 +928,7 @@ const LEVEL_5: LevelDef = {
   focusConcept: 'Steering transitions & shifting rear off-tracking',
   objective: 'Flow smoothly through the right turn, center on the bridge straight, then unwind cleanly left to the finish bay.',
   turnDirection: 'right',
-  spawn: { x: 0.0, z: 20.5, theta: 0 },
+  spawn: { x: -1.8, z: 20.5, theta: 0 },
   overview: { x: 14.5, z: -5.5, height: 64 },
   worldBounds: { minX: -28, maxX: 54, minZ: -52, maxZ: 40 },
   roadRects: [
@@ -1071,7 +1071,7 @@ const LEVEL_6: LevelDef = {
   focusConcept: 'Intersection clearance, front swing & rear cut-in',
   objective: 'Turn left through the busy 4-way junction while clearing the barrier ahead and the parked cars on exit.',
   turnDirection: 'left',
-  spawn: { x: 1.4, z: 20.5, theta: 0 },
+  spawn: { x: -1.8, z: 20.5, theta: 0 },
   overview: { x: -7.5, z: -3.5, height: 60 },
   worldBounds: { minX: -48, maxX: 38, minZ: -44, maxZ: 40 },
   roadRects: [

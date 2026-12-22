@@ -91,9 +91,13 @@ export function CoachModal() {
             </div>
           </div>
           <div className="px-2 py-2.5">
-            <div className="text-[10px] text-slate-400">Turn speed</div>
-            <div className="mt-0.5 font-mono text-xs font-semibold text-white">
-              {Math.round(report.avgCornerSpeed * 3.6)} km/h
+            <div className="text-[10px] text-slate-400">Lane viol.</div>
+            <div
+              className={`mt-0.5 font-mono text-xs font-semibold ${
+                (report.laneViolations ?? 0) > 0 ? 'text-amber-300' : 'text-emerald-400'
+              }`}
+            >
+              {report.laneViolations ?? 0}
             </div>
           </div>
           <div className="px-2 py-2.5">

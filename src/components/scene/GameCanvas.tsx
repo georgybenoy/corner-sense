@@ -4,12 +4,26 @@ import { OrbitControls } from '@react-three/drei'
 import * as THREE from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { getLevelById } from '../../config/levels'
+import { getTrafficDefsForLevel } from '../../config/traffic'
 import { VEHICLES } from '../../config/vehicles'
 import {
   isInsideFinishPosition,
   isInsideFinishZone,
   resolveCollisionsAndClearance,
 } from '../../engine/collision'
+import {
+  buildLaneCorridor,
+  createLaneTracker,
+  evaluateLaneDiscipline,
+  summarizeLaneTelemetry,
+  updateLaneTracker,
+  type LaneTrackerState,
+} from '../../engine/lanes'
+import {
+  createTrafficInstances,
+  stepTrafficAndCollisions,
+  type TrafficInstance,
+} from '../../engine/traffic'
 import { simAudio } from '../../engine/audio'
 import { dist2, forwardVec } from '../../engine/math2d'
 import {
@@ -26,6 +40,7 @@ import type {
 } from '../../types/game'
 import { LevelScene } from './LevelScene'
 import { AnalysisTrace3D, SafePathLine } from './TurnTrace3D'
+import { TrafficVehicles, type TrafficMeshHandle } from './TrafficVehicles'
 import { VehicleModel, type LiveVehicleVisualState } from './VehicleModel'
 
 const MAX_LIVE_SAMPLES = 900
@@ -126,9 +141,15 @@ function SimulationWorld() {
 
   const vehicle = VEHICLES[vehicleId]
   const level = useMemo(() => getLevelById(levelId), [levelId])
+  const laneCorridor = useMemo(() => buildLaneCorridor(level), [level])
+  const initialTrafficStates = useMemo(
+    () => createTrafficInstances(getTrafficDefsForLevel(levelId)).map((t) => t.state),
+    [levelId],
+  )
 
   const { camera } = useThree()
   const vehicleGroupRef = useRef<THREE.Group>(null)
+  const trafficRef = useRef<TrafficMeshHandle>(null)
   const orbitRef = useRef<OrbitControlsImpl>(null)
 
   // Live trace line GPU buffers (zero GC per frame)
@@ -192,6 +213,11 @@ function SimulationWorld() {
     hudTimer: number
     hitFlash: number
     lastHitText: string | null
+    laneTracker: LaneTrackerState
+    traffic: TrafficInstance[]
+    trafficCollisions: number
+    minTrafficClearance: number
+    trafficAlertText: string | null
     previewTime: number
     camInitialized: boolean
   }>({
@@ -221,6 +247,11 @@ function SimulationWorld() {
     hudTimer: 0,
     hitFlash: 0,
     lastHitText: null,
+    laneTracker: createLaneTracker(laneCorridor),
+    traffic: createTrafficInstances(getTrafficDefsForLevel(levelId)),
+    trafficCollisions: 0,
+    minTrafficClearance: 10,
+    trafficAlertText: null,
     previewTime: 0,
     camInitialized: false,
   })
@@ -255,6 +286,12 @@ function SimulationWorld() {
     sim.hudTimer = 0
     sim.hitFlash = 0
     sim.lastHitText = null
+    sim.laneTracker = createLaneTracker(laneCorridor)
+    sim.traffic = createTrafficInstances(getTrafficDefsForLevel(level.id))
+    sim.trafficCollisions = 0
+    sim.minTrafficClearance = 10
+    sim.trafficAlertText = null
+    trafficRef.current?.sync(sim.traffic.map((t) => t.state))
     sim.camInitialized = false
     liveVisualRef.current.steerAngle = 0
     liveVisualRef.current.wheelSpin = 0
@@ -285,7 +322,7 @@ function SimulationWorld() {
       vehicleGroupRef.current.position.set(fresh.rearX, 0, fresh.rearZ)
       vehicleGroupRef.current.rotation.set(0, fresh.theta, 0)
     }
-  }, [runNonce, level, vehicle, lineGeos])
+  }, [runNonce, level, vehicle, lineGeos, laneCorridor])
 
   // Keyboard bindings with scroll prevention
   useEffect(() => {
@@ -390,6 +427,11 @@ function SimulationWorld() {
         cornerSpeedCount: sim.cornerSpeedCount,
         maxSteerRatio: sim.maxSteerRatio,
         steeringCorrections: sim.steeringCorrections,
+        laneSummary: summarizeLaneTelemetry(
+          sim.laneTracker,
+          sim.trafficCollisions,
+          sim.minTrafficClearance,
+        ),
       })
       store.finishAttempt(report)
     }
@@ -499,6 +541,38 @@ function SimulationWorld() {
         }
       }
 
+      // Advance dynamic AI traffic + check OBB collisions & clearances
+      const trafficStep = stepTrafficAndCollisions(
+        sim.traffic,
+        sim.state,
+        vehicle,
+        sim.elapsedTime,
+        dt,
+        sim.lastHitMap,
+        sim.activeContacts,
+        sim.nextEventId,
+      )
+      sim.state = trafficStep.playerState
+      if (trafficStep.minTrafficClearance < sim.minTrafficClearance) {
+        sim.minTrafficClearance = trafficStep.minTrafficClearance
+      }
+      sim.trafficAlertText = trafficStep.proximityAlert
+      trafficRef.current?.sync(sim.traffic.map((t) => t.state))
+      if (trafficStep.events.length > 0) {
+        for (const ev of trafficStep.events) {
+          sim.collisions.push(ev)
+          sim.trafficCollisions += 1
+          store.pushLiveCollision(ev)
+          sim.hitFlash = 1.0
+          sim.lastHitText = 'Traffic collision'
+          simAudio.playImpact('solid')
+        }
+      }
+
+      // Evaluate Indian left-side lane discipline relative to road geometry
+      const laneEval = evaluateLaneDiscipline(sim.state, laneCorridor, vehicle)
+      updateLaneTracker(sim.laneTracker, laneEval, sim.state.speed, sim.elapsedTime, dt)
+
       // Telemetry stats
       const absSpeed = Math.abs(sim.state.speed)
       sim.speedSum += absSpeed
@@ -586,6 +660,11 @@ function SimulationWorld() {
             cornerSpeedCount: sim.cornerSpeedCount,
             maxSteerRatio: sim.maxSteerRatio,
             steeringCorrections: sim.steeringCorrections,
+            laneSummary: summarizeLaneTelemetry(
+              sim.laneTracker,
+              sim.trafficCollisions,
+              sim.minTrafficClearance,
+            ),
           })
           store.finishAttempt(report)
           return
@@ -627,6 +706,10 @@ function SimulationWorld() {
           lastHitFlash: sim.hitFlash,
           lastHitText: sim.hitFlash > 0.05 ? sim.lastHitText : null,
           finishPrompt,
+          laneStatus: sim.laneTracker.status,
+          laneViolations: sim.laneTracker.laneViolations,
+          laneAlertText: sim.laneTracker.alertText,
+          trafficAlertText: sim.trafficAlertText,
           progressPct,
         })
       }
@@ -798,6 +881,15 @@ function SimulationWorld() {
 
       {/* Active level geometry */}
       <LevelScene level={level} />
+
+      {/* Dynamic AI traffic vehicles */}
+      {!isAnalysis && (
+        <TrafficVehicles
+          key={levelId}
+          ref={trafficRef}
+          initialStates={initialTrafficStates}
+        />
+      )}
 
       {/* Live vehicle */}
       {showLiveVehicle && (

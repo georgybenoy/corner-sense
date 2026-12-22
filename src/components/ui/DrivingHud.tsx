@@ -105,11 +105,21 @@ export function DrivingHud() {
           </p>
         </div>
 
-        {/* Top-center: Collision alert OR finish-bay status prompt */}
+        {/* Top-center: Collision, lane violation, traffic proximity, or finish-bay prompt */}
         {hud.lastHitText ? (
           <div className="hidden items-center gap-1.5 whitespace-nowrap rounded-xl border border-rose-400/50 bg-rose-950/92 px-3 py-2 text-xs font-semibold text-rose-200 shadow-lg backdrop-blur-md md:flex">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-rose-400" />
             {hud.lastHitText}
+          </div>
+        ) : hud.laneAlertText ? (
+          <div className="flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-400/60 bg-amber-950/92 px-3 py-2 text-xs font-semibold text-amber-200 shadow-lg backdrop-blur-md">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+            {hud.laneAlertText}
+          </div>
+        ) : hud.trafficAlertText ? (
+          <div className="flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-400/50 bg-[#1f1910]/92 px-3 py-2 text-xs font-semibold text-amber-200 shadow-lg backdrop-blur-md">
+            <span className="h-2 w-2 rounded-full bg-amber-400" />
+            {hud.trafficAlertText}
           </div>
         ) : hud.finishPrompt ? (
           <div className="flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-400/60 bg-emerald-950/90 px-3 py-2 text-xs font-semibold text-emerald-200 shadow-lg backdrop-blur-md">
@@ -227,6 +237,32 @@ export function DrivingHud() {
               {Math.round(hud.offTrackingM * 100)}cm
             </span>
           </div>
+          {hud.laneStatus !== 'na' && (
+            <div
+              className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold ${
+                hud.laneStatus === 'correct'
+                  ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
+                  : hud.laneStatus === 'centerline'
+                    ? 'border-amber-400/45 bg-amber-500/15 text-amber-300'
+                    : 'border-rose-400/55 bg-rose-500/18 text-rose-300'
+              }`}
+            >
+              <span>
+                {hud.laneStatus === 'correct'
+                  ? 'Left lane'
+                  : hud.laneStatus === 'centerline'
+                    ? 'Centre line'
+                    : hud.laneStatus === 'opposing'
+                      ? 'Wrong lane'
+                      : 'Off road'}
+              </span>
+              {hud.laneViolations > 0 && (
+                <span className="rounded bg-black/35 px-1 font-mono text-[10px]">
+                  {hud.laneViolations}
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Center speedometer + gear + steering indicator */}

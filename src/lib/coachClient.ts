@@ -67,6 +67,15 @@ export function buildCoachPayload(
       maxFrontSwingCm: Math.round(report.maxFrontSwingOffset * 100),
       safePathDeviationAvgCm: Math.round(report.safePathDeviationAvg * 100),
       safePathDeviationMaxCm: Math.round(report.safePathDeviationMax * 100),
+      laneViolations: report.laneViolations ?? 0,
+      timeInCorrectLaneS: Number((report.timeInCorrectLane ?? 0).toFixed(1)),
+      timeInOpposingLaneS: Number((report.timeInOpposingLane ?? 0).toFixed(1)),
+      timeOffRoadS: Number((report.timeOffRoad ?? 0).toFixed(1)),
+      trafficCollisions: report.trafficCollisions ?? 0,
+      minTrafficClearanceCm: Math.round(
+        Math.min(999, (report.minTrafficClearanceM ?? 10) * 100),
+      ),
+      unsafeLaneChanges: report.unsafeLaneChanges ?? 0,
       collisionSummary: report.collisions.slice(0, 8).map((c) => ({
         kind: c.kind,
         zone: c.zone,

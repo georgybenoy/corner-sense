@@ -2,6 +2,7 @@ import type {
   AttemptReport,
   ClearanceRecord,
   CollisionEvent,
+  LaneTelemetrySummary,
   LevelDef,
   TraceSample,
   Vec2,
@@ -69,6 +70,7 @@ export function buildAttemptReport(params: {
   cornerSpeedCount: number
   maxSteerRatio: number
   steeringCorrections: number
+  laneSummary?: LaneTelemetrySummary
 }): AttemptReport {
   const {
     level,
@@ -85,6 +87,7 @@ export function buildAttemptReport(params: {
     cornerSpeedCount,
     maxSteerRatio,
     steeringCorrections,
+    laneSummary,
   } = params
 
   const avgSpeed = speedCount > 0 ? speedSum / speedCount : 0
@@ -175,15 +178,20 @@ export function buildAttemptReport(params: {
   const safePathDeviationAvg = trace.length > 0 ? devSum / trace.length : 0
   const boundaryViolations = collisions.filter((c) => c.isBoundary).length
   const coneHits = collisions.filter((c) => c.kind === 'cone').length
+  const trafficHits = collisions.filter((c) => c.kind === 'traffic').length
   const solidHits = collisions.filter(
-    (c) => !c.isBoundary && c.kind !== 'cone',
+    (c) => !c.isBoundary && c.kind !== 'cone' && c.kind !== 'traffic',
   ).length
 
   // Score calculation (0 - 1000)
   let score = completed ? 1000 : 350
   score -= boundaryViolations * 110
   score -= coneHits * 75
+  score -= trafficHits * 180
   score -= solidHits * 150
+  if (laneSummary) {
+    score -= Math.min(180, laneSummary.laneViolations * 45)
+  }
 
   // Time efficiency penalty beyond parTime (gentle)
   if (completed && elapsedTime > level.parTime) {
@@ -258,6 +266,14 @@ export function buildAttemptReport(params: {
     safePathDeviationAvg,
     safePathDeviationMax: devMax,
     finalHeadingErrorDeg,
+    laneViolations: laneSummary?.laneViolations ?? 0,
+    centerlineCrossings: laneSummary?.centerlineCrossings ?? 0,
+    unsafeLaneChanges: laneSummary?.unsafeLaneChanges ?? 0,
+    timeInCorrectLane: laneSummary?.timeInCorrectLane ?? 0,
+    timeInOpposingLane: laneSummary?.timeInOpposingLane ?? 0,
+    timeOffRoad: laneSummary?.timeOffRoad ?? 0,
+    trafficCollisions: trafficHits,
+    minTrafficClearanceM: laneSummary?.minTrafficClearanceM ?? 10,
     score,
     stars,
     grade,

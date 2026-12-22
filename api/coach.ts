@@ -133,6 +133,10 @@ function buildLocalFeedback(payload: CoachRequestPayload): CoachFeedback {
   let suggestedImprovement =
     'Run the same corner 2–3 km/h slower or try tightening your exit line to keep the rear axle closer to the lane center.'
 
+  const laneViolations = asFiniteNum(metrics.laneViolations, 0)
+  const trafficCollisions = asFiniteNum(metrics.trafficCollisions, 0)
+  const opposingS = asFiniteNum(metrics.timeInOpposingLaneS, 0)
+
   if (!metrics.completed) {
     headline = 'Run stopped early'
     mainMistake = 'The vehicle never reached the finish bay.'
@@ -140,6 +144,16 @@ function buildLocalFeedback(payload: CoachRequestPayload): CoachFeedback {
       level.id === 4
         ? `Reverse slowly (S) into Bay 01 until the ${vehicle.name} sits straight inside the green dock box.`
         : `Finish threading the exit lane until the ${vehicle.name} sits straight inside the green box.`
+  } else if (trafficCollisions > 0) {
+    headline = 'Traffic collision during turn'
+    mainMistake = `Collided with moving traffic (${trafficCollisions} event${trafficCollisions > 1 ? 's' : ''}).`
+    suggestedImprovement =
+      'Check the oncoming right lane before swinging wide, slow down early, and keep your front overhang inside your lane.'
+  } else if (laneViolations > 0 && opposingS > 1.2) {
+    headline = 'Drifted into oncoming lane'
+    mainMistake = `Spent ${opposingS.toFixed(1)} s in the opposing right lane (${laneViolations} violation${laneViolations > 1 ? 's' : ''}).`
+    suggestedImprovement =
+      'Hold closer to the left edge under left-side traffic rules, brake before turning, and unwind steering smoothly onto the left exit lane.'
   } else if (innerHits.length > outerHits.length && totalCollisions > 0) {
     headline = 'Turned in too early'
     mainMistake = `Rear or inner side hit the curb/apex ${innerHits.length} time${innerHits.length > 1 ? 's' : ''}.`

@@ -114,6 +114,7 @@ export type ObstacleKind =
   | 'pillar'
   | 'crate'
   | 'warehouse'
+  | 'traffic'
 
 export interface BoxObstacle {
   id: string
@@ -204,6 +205,56 @@ export interface CrosswalkDef {
   rotation: number
 }
 
+export type LaneStatus = 'correct' | 'centerline' | 'opposing' | 'offroad' | 'na'
+
+export type TrafficVehicleKind = 'hatch' | 'sedan' | 'van' | 'bus'
+
+export interface TrafficSpawnDef {
+  id: string
+  kind: TrafficVehicleKind
+  color: string
+  /** Route waypoints (centerline of the traffic vehicle's own lane) */
+  path: Vec2[]
+  /** Cruising speed in m/s */
+  speed: number
+  /** Starting distance offset along the route (0..1) */
+  startRatio: number
+  /** Whether to loop smoothly after disappearing far outside the active zone */
+  loop?: boolean
+  /** Yield/slow down gently if player enters ahead of this vehicle */
+  yieldToPlayer?: boolean
+}
+
+export interface TrafficRuntimeState {
+  id: string
+  kind: TrafficVehicleKind
+  color: string
+  length: number
+  width: number
+  height: number
+  /** Distance traveled along path in meters */
+  distance: number
+  /** Current world position & heading (matches Three.js rotation.y, 0 = -Z) */
+  x: number
+  z: number
+  theta: number
+  speed: number
+  targetSpeed: number
+  braking: boolean
+  active: boolean
+}
+
+export interface LaneTelemetrySummary {
+  enabled: boolean
+  laneViolations: number
+  centerlineCrossings: number
+  unsafeLaneChanges: number
+  timeInCorrectLane: number
+  timeInOpposingLane: number
+  timeOffRoad: number
+  trafficCollisions: number
+  minTrafficClearanceM: number
+}
 export interface FinishZone {
   x: number
   z: number
@@ -350,6 +401,15 @@ export interface AttemptReport {
   safePathDeviationMax: number
   /** Final heading alignment error in degrees (when completed) */
   finalHeadingErrorDeg?: number
+  /** Lane discipline & dynamic traffic metrics */
+  laneViolations?: number
+  centerlineCrossings?: number
+  unsafeLaneChanges?: number
+  timeInCorrectLane?: number
+  timeInOpposingLane?: number
+  timeOffRoad?: number
+  trafficCollisions?: number
+  minTrafficClearanceM?: number
   /** Score calculation */
   score: number
   stars: 1 | 2 | 3
@@ -390,10 +450,7 @@ export interface CoachRequestPayload {
   }
   metrics: {
     completed: boolean
-    /** Final heading alignment error in degrees (when completed) */
-  finalHeadingErrorDeg?: number
-  /** Score calculation */
-  score: number
+    score: number
     grade: string
     elapsedTime: number
     distanceTraveled: number
@@ -412,6 +469,13 @@ export interface CoachRequestPayload {
     maxFrontSwingCm: number
     safePathDeviationAvgCm: number
     safePathDeviationMaxCm: number
+    laneViolations?: number
+    timeInCorrectLaneS?: number
+    timeInOpposingLaneS?: number
+    timeOffRoadS?: number
+    trafficCollisions?: number
+    minTrafficClearanceCm?: number
+    unsafeLaneChanges?: number
     collisionSummary: Array<{
       kind: string
       zone: string

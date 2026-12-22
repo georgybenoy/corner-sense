@@ -216,6 +216,24 @@ export function TurnTracePanel() {
                   </span>
                 </div>
 
+                {/* Lane discipline & traffic stats */}
+                <div className="mt-1.5 grid grid-cols-2 gap-1.5 text-[11px]">
+                  <div className="rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 flex items-center justify-between">
+                    <span className="text-slate-400">Lane viol.</span>
+                    <strong className={`font-mono ${(report.laneViolations ?? 0) > 0 ? 'text-amber-300' : 'text-emerald-300'}`}>
+                      {report.laneViolations ?? 0}
+                    </strong>
+                  </div>
+                  <div className="rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 flex items-center justify-between">
+                    <span className="text-slate-400">Traffic clr</span>
+                    <strong className="font-mono text-white">
+                      {(report.minTrafficClearanceM ?? 10) > 9
+                        ? '>5m'
+                        : `${Math.round((report.minTrafficClearanceM ?? 10) * 100)}cm`}
+                    </strong>
+                  </div>
+                </div>
+
                 {/* Layer toggles */}
                 <div className="mt-2.5 border-t border-white/10 pt-2.5">
                   <div className="mb-1.5 text-[10px] font-medium text-slate-400">
