@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import type { LevelDef, RoadSignProp, SidewalkPolygon } from '../../types/game'
 import {
@@ -378,6 +378,303 @@ function RoadSign({ sign }: { sign: RoadSignProp }) {
   )
 }
 
+/**
+ * Lightweight procedural urban continuation & skyline backdrop surrounding every level.
+ * Extends exit/entry streets smoothly into the distance and fills the horizon with
+ * instanced buildings & trees strictly outside the playable bounds (zero collision cost).
+ */
+function CitySurroundings({
+  level,
+  asphaltTex,
+  sidewalkTex,
+}: {
+  level: LevelDef
+  asphaltTex: THREE.CanvasTexture
+  sidewalkTex: THREE.CanvasTexture
+}) {
+  const buildingRef = useRef<THREE.InstancedMesh>(null)
+  const roofRef = useRef<THREE.InstancedMesh>(null)
+  const treeRef = useRef<THREE.InstancedMesh>(null)
+
+  const { continuations, bldgMatrices, bldgColors, treeMatrices } = useMemo(() => {
+    // Compute outer footprint covering all playable roads & sidewalks
+    let minX = level.spawn.x - 10
+    let maxX = level.spawn.x + 10
+    let minZ = level.spawn.z - 10
+    let maxZ = level.spawn.z + 10
+
+    for (const r of level.roadRects) {
+      minX = Math.min(minX, r.x - r.width * 0.5)
+      maxX = Math.max(maxX, r.x + r.width * 0.5)
+      minZ = Math.min(minZ, r.z - r.depth * 0.5)
+      maxZ = Math.max(maxZ, r.z + r.depth * 0.5)
+    }
+    for (const sw of level.sidewalks) {
+      for (const p of sw.points) {
+        minX = Math.min(minX, p.x)
+        maxX = Math.max(maxX, p.x)
+        minZ = Math.min(minZ, p.z)
+        maxZ = Math.max(maxZ, p.z)
+      }
+    }
+
+    // Visual road continuations past exit & behind entry for open-road challenges
+    const conts: Array<{
+      x: number
+      z: number
+      width: number
+      depth: number
+      axis: 'x' | 'z'
+    }> = []
+
+    const extLen = 65
+    if (level.mode !== 'reverse' && level.mode !== 'parking') {
+      const h = level.finish.heading
+      // Facing north (-Z): extend further north
+      if (Math.abs(h) < 0.35) {
+        const road = level.roadRects[level.roadRects.length - 1]
+        const edgeZ = road.z - road.depth * 0.5
+        conts.push({ x: road.x, z: edgeZ - extLen * 0.5, width: road.width, depth: extLen, axis: 'z' })
+      } else if (Math.abs(h + Math.PI / 2) < 0.35) {
+        // Facing east (+X): extend further east
+        const road = level.roadRects[1] ?? level.roadRects[0]
+        const edgeX = road.x + road.width * 0.5
+        conts.push({ x: edgeX + extLen * 0.5, z: road.z, width: extLen, depth: road.depth, axis: 'x' })
+      } else if (Math.abs(h - Math.PI / 2) < 0.35) {
+        // Facing west (-X): extend further west
+        const road = level.roadRects[1] ?? level.roadRects[0]
+        const edgeX = road.x - road.width * 0.5
+        conts.push({ x: edgeX - extLen * 0.5, z: road.z, width: extLen, depth: road.depth, axis: 'x' })
+      }
+
+      // Also extend entry street south behind spawn
+      const entry = level.roadRects[0]
+      if (entry && entry.depth > entry.width) {
+        const edgeZ = entry.z + entry.depth * 0.5
+        conts.push({ x: entry.x, z: edgeZ + extLen * 0.5, width: entry.width, depth: extLen, axis: 'z' })
+      }
+    }
+
+    // Check if candidate rectangle overlaps playable core OR any road continuation corridor
+    const pad = 6.0
+    const overlapsAny = (cx: number, cz: number, hw: number, hd: number) => {
+      if (
+        cx + hw > minX - pad &&
+        cx - hw < maxX + pad &&
+        cz + hd > minZ - pad &&
+        cz - hd < maxZ + pad
+      ) {
+        return true
+      }
+      for (const c of conts) {
+        const chw = c.width * 0.5 + 5.5
+        const chd = c.depth * 0.5 + 5.5
+        if (
+          cx + hw > c.x - chw &&
+          cx - hw < c.x + chw &&
+          cz + hd > c.z - chd &&
+          cz - hd < c.z + chd
+        ) {
+          return true
+        }
+      }
+      return false
+    }
+
+    // Seeded PRNG so layout is crisp & consistent per level
+    let seed = 4100 + level.id * 917
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647
+      return (seed - 1) / 2147483646
+    }
+
+    const palette = ['#cbd5e1', '#d6cfc4', '#b8c3ce', '#c7cfd6', '#d9d4cb', '#bfc9d2', '#d2d7dc']
+    const bMats: THREE.Matrix4[] = []
+    const rMats: THREE.Matrix4[] = []
+    const bCols: THREE.Color[] = []
+    const tMats: THREE.Matrix4[] = []
+
+    const centerX = (minX + maxX) * 0.5
+    const centerZ = (minZ + maxZ) * 0.5
+    const step = 22
+    const range = 116
+    const dummy = new THREE.Object3D()
+
+    for (let gx = -range; gx <= range; gx += step) {
+      for (let gz = -range; gz <= range; gz += step) {
+        const x = centerX + gx + (rand() - 0.5) * 4.5
+        const z = centerZ + gz + (rand() - 0.5) * 4.5
+        const w = 10 + rand() * 8
+        const d = 10 + rand() * 8
+        if (overlapsAny(x, z, w * 0.5, d * 0.5)) continue
+
+        const distFromCore = Math.hypot(x - centerX, z - centerZ)
+        // Taller skyline gently further back for natural urban silhouette
+        const height = 7 + rand() * 14 + Math.max(0, (distFromCore - 45) * 0.14)
+
+        dummy.position.set(x, height * 0.5, z)
+        dummy.rotation.set(0, 0, 0)
+        dummy.scale.set(w, height, d)
+        dummy.updateMatrix()
+        bMats.push(dummy.matrix.clone())
+
+        dummy.position.set(x, height + 0.25, z)
+        dummy.scale.set(w + 0.4, 0.5, d + 0.4)
+        dummy.updateMatrix()
+        rMats.push(dummy.matrix.clone())
+
+        bCols.push(new THREE.Color(palette[Math.floor(rand() * palette.length)]))
+
+        // Scatter a low-poly tree near every second block
+        if (rand() < 0.55) {
+          const tx = x + (rand() > 0.5 ? 1 : -1) * (w * 0.5 + 2.6)
+          const tz = z + (rand() - 0.5) * d * 0.7
+          if (!overlapsAny(tx, tz, 2.0, 2.0)) {
+            const sc = 1.4 + rand() * 0.9
+            dummy.position.set(tx, sc * 1.45, tz)
+            dummy.scale.set(sc, sc * 1.1, sc)
+            dummy.updateMatrix()
+            tMats.push(dummy.matrix.clone())
+          }
+        }
+      }
+    }
+
+    return {
+      continuations: conts,
+      bldgMatrices: bMats,
+      bldgColors: bCols,
+      treeMatrices: tMats,
+    }
+  }, [level])
+
+  useEffect(() => {
+    const bMesh = buildingRef.current
+    const rMesh = roofRef.current
+    const tMesh = treeRef.current
+    if (bMesh) {
+      bldgMatrices.forEach((m, i) => {
+        bMesh.setMatrixAt(i, m)
+        bMesh.setColorAt(i, bldgColors[i])
+      })
+      bMesh.instanceMatrix.needsUpdate = true
+      if (bMesh.instanceColor) bMesh.instanceColor.needsUpdate = true
+    }
+    if (rMesh) {
+      bldgMatrices.forEach((_, i) => {
+        const bm = bldgMatrices[i]
+        const pos = new THREE.Vector3()
+        const quat = new THREE.Quaternion()
+        const scl = new THREE.Vector3()
+        bm.decompose(pos, quat, scl)
+        const rm = new THREE.Matrix4().compose(
+          new THREE.Vector3(pos.x, scl.y + 0.22, pos.z),
+          quat,
+          new THREE.Vector3(scl.x + 0.35, 0.45, scl.z + 0.35),
+        )
+        rMesh.setMatrixAt(i, rm)
+      })
+      rMesh.instanceMatrix.needsUpdate = true
+    }
+    if (tMesh) {
+      treeMatrices.forEach((m, i) => tMesh.setMatrixAt(i, m))
+      tMesh.instanceMatrix.needsUpdate = true
+    }
+  }, [bldgMatrices, bldgColors, treeMatrices])
+
+  // Subtle architectural facade shared by all background skyline blocks
+  const skylineTex = useMemo(() => createBuildingFacadeTexture('#dce2e8'), [])
+  useEffect(() => () => skylineTex.dispose(), [skylineTex])
+
+  return (
+    <group>
+      {/* Visual road continuations extending smoothly into the city horizon */}
+      {continuations.map((c, i) => {
+        const swWidth = 4.2
+        return (
+          <group key={`cont-${i}`}>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[c.x, -0.004, c.z]} receiveShadow>
+              <planeGeometry args={[c.width, c.depth]} />
+              <meshStandardMaterial map={asphaltTex} roughness={0.9} metalness={0.04} />
+            </mesh>
+            {/* Continuation sidewalks flanking both sides */}
+            {c.axis === 'z' ? (
+              <>
+                <mesh position={[c.x - c.width * 0.5 - swWidth * 0.5, 0.09, c.z]} receiveShadow>
+                  <boxGeometry args={[swWidth, 0.18, c.depth]} />
+                  <meshStandardMaterial map={sidewalkTex} color="#cdd2d6" roughness={0.9} />
+                </mesh>
+                <mesh position={[c.x + c.width * 0.5 + swWidth * 0.5, 0.09, c.z]} receiveShadow>
+                  <boxGeometry args={[swWidth, 0.18, c.depth]} />
+                  <meshStandardMaterial map={sidewalkTex} color="#cdd2d6" roughness={0.9} />
+                </mesh>
+                {/* Continuing dashed center line */}
+                {Array.from({ length: 16 }).map((_, j) => (
+                  <mesh
+                    key={j}
+                    rotation={[-Math.PI / 2, 0, 0]}
+                    position={[c.x, 0.012, c.z - c.depth * 0.46 + j * 4.0]}
+                  >
+                    <planeGeometry args={[0.14, 1.9]} />
+                    <meshStandardMaterial color="#e2e8f0" roughness={0.8} />
+                  </mesh>
+                ))}
+              </>
+            ) : (
+              <>
+                <mesh position={[c.x, 0.09, c.z - c.depth * 0.5 - swWidth * 0.5]} receiveShadow>
+                  <boxGeometry args={[c.width, 0.18, swWidth]} />
+                  <meshStandardMaterial map={sidewalkTex} color="#cdd2d6" roughness={0.9} />
+                </mesh>
+                <mesh position={[c.x, 0.09, c.z + c.depth * 0.5 + swWidth * 0.5]} receiveShadow>
+                  <boxGeometry args={[c.width, 0.18, swWidth]} />
+                  <meshStandardMaterial map={sidewalkTex} color="#cdd2d6" roughness={0.9} />
+                </mesh>
+                {Array.from({ length: 16 }).map((_, j) => (
+                  <mesh
+                    key={j}
+                    rotation={[-Math.PI / 2, 0, Math.PI * 0.5]}
+                    position={[c.x - c.width * 0.46 + j * 4.0, 0.012, c.z]}
+                  >
+                    <planeGeometry args={[0.14, 1.9]} />
+                    <meshStandardMaterial color="#e2e8f0" roughness={0.8} />
+                  </mesh>
+                ))}
+              </>
+            )}
+          </group>
+        )
+      })}
+
+      {/* Instanced surrounding city skyline blocks */}
+      {bldgMatrices.length > 0 && (
+        <>
+          <instancedMesh
+            ref={buildingRef}
+            args={[undefined, undefined, bldgMatrices.length]}
+            receiveShadow
+          >
+            <boxGeometry args={[1, 1, 1]} />
+            <meshStandardMaterial map={skylineTex} roughness={0.84} metalness={0.04} />
+          </instancedMesh>
+          <instancedMesh ref={roofRef} args={[undefined, undefined, bldgMatrices.length]}>
+            <boxGeometry args={[1, 1, 1]} />
+            <meshStandardMaterial color="#dde3e9" roughness={0.88} />
+          </instancedMesh>
+        </>
+      )}
+
+      {/* Instanced surrounding city trees */}
+      {treeMatrices.length > 0 && (
+        <instancedMesh ref={treeRef} args={[undefined, undefined, treeMatrices.length]}>
+          <dodecahedronGeometry args={[1.15, 0]} />
+          <meshStandardMaterial color="#587c52" roughness={0.9} />
+        </instancedMesh>
+      )}
+    </group>
+  )
+}
+
 function Tree({ x, z, scale }: { x: number; z: number; scale: number }) {
   return (
     <group position={[x, 0.18, z]} scale={scale}>
@@ -680,6 +977,13 @@ export function LevelScene({ level }: { level: LevelDef }) {
       {level.signs?.map((s, i) => (
         <RoadSign key={`sg-${i}`} sign={s} />
       ))}
+
+      {/* Extended city streets & surrounding skyline so the horizon is never blank */}
+      <CitySurroundings
+        level={level}
+        asphaltTex={asphaltTex}
+        sidewalkTex={sidewalkTex}
+      />
     </group>
   )
 }
