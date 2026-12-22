@@ -1009,7 +1009,7 @@ export function GameCanvas() {
       <Canvas
         shadows="percentage"
         dpr={[1, 2]}
-        camera={{ fov: 48, near: 0.2, far: 1200, position: [0, 12, 34] }}
+        camera={{ fov: 48, near: 0.5, far: 1200, position: [0, 12, 34] }}
         gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.04 }}
       >
         <SimulationWorld />
