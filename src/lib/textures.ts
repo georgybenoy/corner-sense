@@ -78,8 +78,12 @@ export function createSidewalkTexture(): THREE.CanvasTexture {
   return tex
 }
 
-/** Procedural urban facade texture with recessed daylight windows */
+const facadeTexCache = new Map<string, THREE.CanvasTexture>()
+
+/** Procedural urban facade texture with recessed daylight windows (cached by color) */
 export function createBuildingFacadeTexture(baseColor: string): THREE.CanvasTexture {
+  const cached = facadeTexCache.get(baseColor)
+  if (cached) return cached
   const [c, ctx] = makeCanvas(256, 256)
   ctx.fillStyle = baseColor
   ctx.fillRect(0, 0, 256, 256)
@@ -118,6 +122,7 @@ export function createBuildingFacadeTexture(baseColor: string): THREE.CanvasText
   tex.wrapS = THREE.RepeatWrapping
   tex.wrapT = THREE.RepeatWrapping
   tex.colorSpace = THREE.SRGBColorSpace
+  facadeTexCache.set(baseColor, tex)
   return tex
 }
 

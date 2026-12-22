@@ -63,6 +63,8 @@ function appendLinePoint(
   if (index >= MAX_LIVE_SAMPLES) return
   const attr = geo.getAttribute('position') as THREE.BufferAttribute
   attr.setXYZ(index, x, y, z)
+  attr.clearUpdateRanges()
+  attr.addUpdateRange(index * 3, 3)
   attr.needsUpdate = true
   geo.setDrawRange(0, index + 1)
 }
@@ -295,7 +297,7 @@ function SimulationWorld() {
     sim.minTrafficClearance = 10
     sim.trafficAlertText = null
     sim.passedCheckpoints = new Set()
-    trafficRef.current?.sync(sim.traffic.map((t) => t.state))
+    trafficRef.current?.sync(sim.traffic)
     sim.camInitialized = false
     liveVisualRef.current.steerAngle = 0
     liveVisualRef.current.wheelSpin = 0
@@ -474,14 +476,24 @@ function SimulationWorld() {
       const subSteps = 2
       const subDt = dt / subSteps
       let boundaryActive = false
-      let latestClearance = resolveCollisionsAndClearance(
-        sim.state,
-        level,
-        vehicle,
-        sim.elapsedTime,
-        sim.lastHitMap,
-        sim.nextEventId,
-      ).clearance
+      let latestClearance = sim.trace[sim.trace.length - 1]
+        ? {
+            frontClearance: sim.trace[sim.trace.length - 1].frontClearance,
+            rearClearance: sim.trace[sim.trace.length - 1].rearClearance,
+            nearestFrontPt: null,
+            nearestFrontObsPt: null,
+            nearestRearPt: null,
+            nearestRearObsPt: null,
+            offTracking: sim.trace[sim.trace.length - 1].offTracking,
+          }
+        : resolveCollisionsAndClearance(
+            sim.state,
+            level,
+            vehicle,
+            sim.elapsedTime,
+            sim.lastHitMap,
+            sim.nextEventId,
+          ).clearance
 
       for (let i = 0; i < subSteps; i++) {
         const prevX = sim.state.rearX
@@ -561,7 +573,7 @@ function SimulationWorld() {
         sim.minTrafficClearance = trafficStep.minTrafficClearance
       }
       sim.trafficAlertText = trafficStep.proximityAlert
-      trafficRef.current?.sync(sim.traffic.map((t) => t.state))
+      trafficRef.current?.sync(sim.traffic)
       if (trafficStep.events.length > 0) {
         for (const ev of trafficStep.events) {
           sim.collisions.push(ev)
@@ -695,20 +707,23 @@ function SimulationWorld() {
       // Decay hit flash
       sim.hitFlash = Math.max(0, sim.hitFlash - dt * 1.4)
 
-      // Keep directional sunlight shadow frustum centered on player for crisp shadows on long routes
+    // Keep directional sunlight shadow frustum snapped on a 2 m grid around player (no shimmer)
       if (sunRef.current) {
-        sunRef.current.position.set(
-          sim.state.center.x + 32,
-          46,
-          sim.state.center.z + 26,
-        )
-        sunRef.current.target.position.set(sim.state.center.x, 0, sim.state.center.z)
-        sunRef.current.target.updateMatrixWorld()
+        const sx = Math.round(sim.state.center.x / 2) * 2
+        const sz = Math.round(sim.state.center.z / 2) * 2
+        if (
+          sunRef.current.target.position.x !== sx ||
+          sunRef.current.target.position.z !== sz
+        ) {
+          sunRef.current.position.set(sx + 30, 44, sz + 24)
+          sunRef.current.target.position.set(sx, 0, sz)
+          sunRef.current.target.updateMatrixWorld()
+        }
       }
 
-      // Smooth HUD snapshot updates (~20 Hz)
+      // Smooth HUD snapshot updates (~15 Hz)
       sim.hudTimer += dt
-      if (sim.hudTimer >= 0.05) {
+      if (sim.hudTimer >= 0.066) {
         sim.hudTimer = 0
         const spawnToFinish = dist2(level.spawn, level.finish)
         const curToFinish = dist2(sim.state.center, level.finish)
@@ -897,19 +912,19 @@ function SimulationWorld() {
       <hemisphereLight args={['#e6f1fb', '#6c7a63', 0.95]} />
       <directionalLight
         ref={sunRef}
-        position={[32, 46, 26]}
+        position={[30, 44, 24]}
         intensity={1.65}
         color="#fff6e6"
         castShadow
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
-        shadow-camera-left={-44}
-        shadow-camera-right={44}
-        shadow-camera-top={44}
-        shadow-camera-bottom={-44}
-        shadow-camera-near={8}
-        shadow-camera-far={130}
-        shadow-bias={-0.0004}
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
+        shadow-camera-left={-34}
+        shadow-camera-right={34}
+        shadow-camera-top={34}
+        shadow-camera-bottom={-34}
+        shadow-camera-near={10}
+        shadow-camera-far={120}
+        shadow-bias={-0.0005}
       />
       <directionalLight
         position={[-28, 18, -22]}
@@ -1007,10 +1022,15 @@ export function GameCanvas() {
   return (
     <div className="fixed inset-0 w-full h-full">
       <Canvas
-        shadows="percentage"
-        dpr={[1, 2]}
+        shadows
+        dpr={[1, 1.5]}
         camera={{ fov: 48, near: 0.5, far: 1200, position: [0, 12, 34] }}
-        gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.04 }}
+        gl={{
+          antialias: true,
+          powerPreference: 'high-performance',
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.04,
+        }}
       >
         <SimulationWorld />
       </Canvas>

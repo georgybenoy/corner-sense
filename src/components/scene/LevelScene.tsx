@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { memo, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import type { LevelDef, RoadSignProp, SidewalkPolygon } from '../../types/game'
 import {
@@ -43,7 +43,7 @@ function SidewalkMesh({
   useEffect(() => () => geo.dispose(), [geo])
 
   return (
-    <mesh geometry={geo} receiveShadow castShadow>
+    <mesh geometry={geo} receiveShadow>
       <meshStandardMaterial
         map={texture}
         color={sw.color ?? '#d2d5d9'}
@@ -128,7 +128,6 @@ function BuildingBlock({
   color: string
 }) {
   const facadeTex = useMemo(() => createBuildingFacadeTexture(color), [color])
-  useEffect(() => () => facadeTex.dispose(), [facadeTex])
 
   return (
     <group position={[x, height * 0.5, z]}>
@@ -137,12 +136,12 @@ function BuildingBlock({
         <meshStandardMaterial map={facadeTex} roughness={0.75} metalness={0.08} />
       </mesh>
       {/* Roof parapet trim */}
-      <mesh position={[0, height * 0.5 + 0.18, 0]} castShadow receiveShadow>
+      <mesh position={[0, height * 0.5 + 0.18, 0]} receiveShadow>
         <boxGeometry args={[width + 0.28, 0.36, depth + 0.28]} />
         <meshStandardMaterial color="#e2e8f0" roughness={0.82} />
       </mesh>
       {/* Rooftop mechanical block */}
-      <mesh position={[width * 0.16, height * 0.5 + 0.65, -depth * 0.12]} castShadow>
+      <mesh position={[width * 0.16, height * 0.5 + 0.65, -depth * 0.12]}>
         <boxGeometry args={[width * 0.32, 0.9, depth * 0.28]} />
         <meshStandardMaterial color="#94a3b8" roughness={0.7} />
       </mesh>
@@ -240,9 +239,8 @@ function ParkedCar({
             key={`${wx}-${wz}`}
             position={[wx, 0.32, wz]}
             rotation={[Math.PI / 2, 0, 0]}
-            castShadow
           >
-            <cylinderGeometry args={[0.32, 0.32, 0.22, 12]} />
+            <cylinderGeometry args={[0.32, 0.32, 0.22, 10]} />
             <meshStandardMaterial color="#1c2026" roughness={0.85} />
           </mesh>
         )),
@@ -709,7 +707,6 @@ function CitySurroundings({
 
     apply(streetNSRef.current, streetNSMatrices)
     apply(streetEWRef.current, streetEWMatrices)
-    apply(dashRef.current, dashMatrices)
     apply(pavementRef.current, pavementMatrices)
     apply(parkRef.current, parkMatrices)
     apply(treeCanopyRef.current, canopyMatrices)
@@ -752,13 +749,38 @@ function CitySurroundings({
     trunkMatrices,
   ])
 
-  // Subtle soft plaster/window texture (muted low-contrast so background stays calm)
-  const skylineTex = useMemo(() => {
-    const t = createBuildingFacadeTexture('#e2e7ec')
-    t.repeat.set(1, 1)
-    return t
-  }, [])
-  useEffect(() => () => skylineTex.dispose(), [skylineTex])
+  // Subtle soft plaster/window texture (shared cache — never dispose per level)
+  const skylineTex = useMemo(() => createBuildingFacadeTexture('#e2e7ec'), [])
+
+  // Push road continuation dashes into the single instanced dash buffer (replaces ~180 individual meshes)
+  const allDashMatrices = useMemo(() => {
+    const out = [...dashMatrices]
+    const dummy = new THREE.Object3D()
+    const dashCount = Math.floor(200 / 4.2)
+    for (const c of continuations) {
+      for (let j = 0; j < dashCount; j++) {
+        if (c.axis === 'z') {
+          dummy.position.set(c.x, 0.012, c.z - c.depth * 0.49 + j * 4.2)
+          dummy.rotation.set(-Math.PI / 2, 0, 0)
+          dummy.scale.set(0.14, 1.9, 1)
+        } else {
+          dummy.position.set(c.x - c.width * 0.49 + j * 4.2, 0.012, c.z)
+          dummy.rotation.set(-Math.PI / 2, 0, 0)
+          dummy.scale.set(1.9, 0.14, 1)
+        }
+        dummy.updateMatrix()
+        out.push(dummy.matrix.clone())
+      }
+    }
+    return out
+  }, [dashMatrices, continuations])
+
+  useEffect(() => {
+    const mesh = dashRef.current
+    if (!mesh) return
+    allDashMatrices.forEach((m, i) => mesh.setMatrixAt(i, m))
+    mesh.instanceMatrix.needsUpdate = true
+  }, [allDashMatrices])
 
   return (
     <group>
@@ -768,7 +790,6 @@ function CitySurroundings({
           key={`stns-${level.id}-${streetNSMatrices.length}`}
           ref={streetNSRef}
           args={[undefined, undefined, streetNSMatrices.length]}
-          receiveShadow
         >
           <planeGeometry args={[1, 1]} />
           <meshStandardMaterial
@@ -786,7 +807,6 @@ function CitySurroundings({
           key={`stew-${level.id}-${streetEWMatrices.length}`}
           ref={streetEWRef}
           args={[undefined, undefined, streetEWMatrices.length]}
-          receiveShadow
         >
           <planeGeometry args={[1, 1]} />
           <meshStandardMaterial
@@ -799,11 +819,11 @@ function CitySurroundings({
           />
         </instancedMesh>
       )}
-      {dashMatrices.length > 0 && (
+      {allDashMatrices.length > 0 && (
         <instancedMesh
-          key={`dash-${level.id}-${dashMatrices.length}`}
+          key={`dash-${level.id}-${allDashMatrices.length}`}
           ref={dashRef}
-          args={[undefined, undefined, dashMatrices.length]}
+          args={[undefined, undefined, allDashMatrices.length]}
         >
           <planeGeometry args={[1, 1]} />
           <meshStandardMaterial
@@ -835,7 +855,6 @@ function CitySurroundings({
           key={`park-${level.id}-${parkMatrices.length}`}
           ref={parkRef}
           args={[undefined, undefined, parkMatrices.length]}
-          receiveShadow
         >
           <boxGeometry args={[1, 1, 1]} />
           <meshStandardMaterial color="#7b966b" roughness={0.95} />
@@ -845,54 +864,33 @@ function CitySurroundings({
       {/* Visual road continuations disappearing smoothly into horizon fog */}
       {continuations.map((c, i) => {
         const swWidth = 4.2
-        const dashCount = Math.floor(200 / 4.2)
         return (
           <group key={`cont-${i}`}>
-            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[c.x, -0.004, c.z]} receiveShadow>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[c.x, -0.004, c.z]}>
               <planeGeometry args={[c.width, c.depth]} />
               <meshStandardMaterial map={asphaltTex} roughness={0.9} metalness={0.04} />
             </mesh>
             {c.axis === 'z' ? (
               <>
-                <mesh position={[c.x - c.width * 0.5 - swWidth * 0.5, 0.09, c.z]} receiveShadow>
+                <mesh position={[c.x - c.width * 0.5 - swWidth * 0.5, 0.09, c.z]}>
                   <boxGeometry args={[swWidth, 0.18, c.depth]} />
                   <meshStandardMaterial map={sidewalkTex} color="#cdd2d6" roughness={0.9} />
                 </mesh>
-                <mesh position={[c.x + c.width * 0.5 + swWidth * 0.5, 0.09, c.z]} receiveShadow>
+                <mesh position={[c.x + c.width * 0.5 + swWidth * 0.5, 0.09, c.z]}>
                   <boxGeometry args={[swWidth, 0.18, c.depth]} />
                   <meshStandardMaterial map={sidewalkTex} color="#cdd2d6" roughness={0.9} />
                 </mesh>
-                {Array.from({ length: dashCount }).map((_, j) => (
-                  <mesh
-                    key={j}
-                    rotation={[-Math.PI / 2, 0, 0]}
-                    position={[c.x, 0.012, c.z - c.depth * 0.49 + j * 4.2]}
-                  >
-                    <planeGeometry args={[0.14, 1.9]} />
-                    <meshStandardMaterial color="#e2e8f0" roughness={0.8} />
-                  </mesh>
-                ))}
               </>
             ) : (
               <>
-                <mesh position={[c.x, 0.09, c.z - c.depth * 0.5 - swWidth * 0.5]} receiveShadow>
+                <mesh position={[c.x, 0.09, c.z - c.depth * 0.5 - swWidth * 0.5]}>
                   <boxGeometry args={[c.width, 0.18, swWidth]} />
                   <meshStandardMaterial map={sidewalkTex} color="#cdd2d6" roughness={0.9} />
                 </mesh>
-                <mesh position={[c.x, 0.09, c.z + c.depth * 0.5 + swWidth * 0.5]} receiveShadow>
+                <mesh position={[c.x, 0.09, c.z + c.depth * 0.5 + swWidth * 0.5]}>
                   <boxGeometry args={[c.width, 0.18, swWidth]} />
                   <meshStandardMaterial map={sidewalkTex} color="#cdd2d6" roughness={0.9} />
                 </mesh>
-                {Array.from({ length: dashCount }).map((_, j) => (
-                  <mesh
-                    key={j}
-                    rotation={[-Math.PI / 2, 0, Math.PI * 0.5]}
-                    position={[c.x - c.width * 0.49 + j * 4.2, 0.012, c.z]}
-                  >
-                    <planeGeometry args={[0.14, 1.9]} />
-                    <meshStandardMaterial color="#e2e8f0" roughness={0.8} />
-                  </mesh>
-                ))}
               </>
             )}
           </group>
@@ -997,7 +995,7 @@ function StreetLamp({
   )
 }
 
-export function LevelScene({ level }: { level: LevelDef }) {
+export const LevelScene = memo(function LevelScene({ level }: { level: LevelDef }) {
   const asphaltTex = useMemo(() => createAsphaltTexture(), [])
   const concreteTex = useMemo(() => createParkingConcreteTexture(), [])
   const sidewalkTex = useMemo(() => createSidewalkTexture(), [])
@@ -1005,6 +1003,15 @@ export function LevelScene({ level }: { level: LevelDef }) {
   const hazardTex = useMemo(() => createHazardStripeTexture(), [])
   const yellowHazardTex = useMemo(() => createYellowHazardTexture(), [])
   const warehouseTex = useMemo(() => createWarehouseTexture(), [])
+
+  const finishEdgesGeo = useMemo(() => {
+    const box = new THREE.BoxGeometry(level.finish.width, 0.01, level.finish.depth)
+    const edges = new THREE.EdgesGeometry(box)
+    box.dispose()
+    return edges
+  }, [level.finish.width, level.finish.depth])
+
+  useEffect(() => () => finishEdgesGeo.dispose(), [finishEdgesGeo])
 
   useEffect(() => {
     return () => {
@@ -1131,8 +1138,7 @@ export function LevelScene({ level }: { level: LevelDef }) {
           />
         </mesh>
         {/* Crisp perimeter outline */}
-        <lineSegments position={[0, 0.015, 0]}>
-          <edgesGeometry args={[new THREE.BoxGeometry(level.finish.width, 0.01, level.finish.depth)]} />
+        <lineSegments position={[0, 0.015, 0]} geometry={finishEdgesGeo}>
           <lineBasicMaterial color="#10b981" />
         </lineSegments>
         {/* Oriented checkered FINISH decal */}
@@ -1281,4 +1287,4 @@ export function LevelScene({ level }: { level: LevelDef }) {
       />
     </group>
   )
-}
+})

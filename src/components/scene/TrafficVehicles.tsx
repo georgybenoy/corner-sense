@@ -1,9 +1,10 @@
-import { forwardRef, useImperativeHandle, useRef } from 'react'
+import { forwardRef, memo, useImperativeHandle, useRef } from 'react'
 import * as THREE from 'three'
+import type { TrafficInstance } from '../../engine/traffic'
 import type { TrafficRuntimeState } from '../../types/game'
 
 export interface TrafficMeshHandle {
-  sync: (states: TrafficRuntimeState[]) => void
+  sync: (items: TrafficInstance[]) => void
 }
 
 function TrafficCarMesh({ state }: { state: TrafficRuntimeState }) {
@@ -78,9 +79,8 @@ function TrafficCarMesh({ state }: { state: TrafficRuntimeState }) {
             key={`w-${wx}-${wz}`}
             position={[wx, wheelR, wz]}
             rotation={[0, 0, Math.PI / 2]}
-            castShadow
           >
-            <cylinderGeometry args={[wheelR, wheelR, 0.22, 14]} />
+            <cylinderGeometry args={[wheelR, wheelR, 0.22, 12]} />
             <meshStandardMaterial color="#1a1f24" roughness={0.86} />
           </mesh>
         )),
@@ -90,17 +90,17 @@ function TrafficCarMesh({ state }: { state: TrafficRuntimeState }) {
 }
 
 /** Mutable-ref-driven 3D traffic renderer (zero React re-renders during 60 fps driving) */
-export const TrafficVehicles = forwardRef<
+export const TrafficVehicles = memo(forwardRef<
   TrafficMeshHandle,
   { initialStates: TrafficRuntimeState[] }
 >(function TrafficVehicles({ initialStates }, ref) {
   const groupRefs = useRef<Array<THREE.Group | null>>([])
 
   useImperativeHandle(ref, () => ({
-    sync: (states: TrafficRuntimeState[]) => {
-      for (let i = 0; i < states.length; i++) {
+    sync: (items: TrafficInstance[]) => {
+      for (let i = 0; i < items.length; i++) {
         const g = groupRefs.current[i]
-        const s = states[i]
+        const s = items[i]?.state
         if (!g || !s) continue
         g.position.set(s.x, 0, s.z)
         g.rotation.set(0, s.theta, 0)
@@ -125,4 +125,4 @@ export const TrafficVehicles = forwardRef<
       ))}
     </group>
   )
-})
+}))

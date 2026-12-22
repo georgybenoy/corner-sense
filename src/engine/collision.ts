@@ -78,9 +78,18 @@ export function resolveCollisionsAndClearance(
   const frameHits = new Set<string>()
 
   let poly = getCornersArray(current.corners)
+  const vehHalfDiag = Math.hypot(cfg.length, cfg.width) * 0.5 + 1.2
 
   for (const obs of level.obstacles) {
     if (obs.shape === 'box' && obs.visualOnly) continue
+
+    // Fast broad-phase circle reject before SAT polygon checks
+    const obsRadius =
+      obs.shape === 'box' ? Math.hypot(obs.width, obs.depth) * 0.5 : obs.radius
+    const dx = current.center.x - obs.x
+    const dz = current.center.z - obs.z
+    const maxD = vehHalfDiag + obsRadius
+    if (dx * dx + dz * dz > maxD * maxD) continue
 
     const res =
       obs.shape === 'box'
@@ -209,8 +218,18 @@ export function computeClearance(
   let nearestRearPt: Vec2 | null = null
   let nearestRearObsPt: Vec2 | null = null
 
+  const vehHalfDiag = Math.hypot(cfg.length, cfg.width) * 0.5
   for (const obs of obstacles) {
     if (obs.shape === 'box' && obs.visualOnly) continue
+
+    // Skip obstacles guaranteed beyond current nearest clearance (capped at 12 m search radius)
+    const obsRadius =
+      obs.shape === 'box' ? Math.hypot(obs.width, obs.depth) * 0.5 : obs.radius
+    const bound = Math.min(12, Math.max(frontClearance, rearClearance))
+    const maxD = vehHalfDiag + obsRadius + bound + 0.5
+    const dx = state.center.x - obs.x
+    const dz = state.center.z - obs.z
+    if (dx * dx + dz * dz > maxD * maxD) continue
 
     const obsPoly = obs.shape === 'box' ? getBoxCorners(obs) : null
 
