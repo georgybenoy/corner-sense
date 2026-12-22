@@ -209,88 +209,57 @@ export function AnalysisTrace3D({
         ))}
 
       {/* Minimum clearance measurement connectors */}
-      {layers.clearanceLines && (
-        <>
-          {report.minFrontClearance.distance < 3.5 && (
-            <group>
-              <Line
-                points={[
-                  [
-                    report.minFrontClearance.vehiclePt.x,
-                    0.22,
-                    report.minFrontClearance.vehiclePt.z,
-                  ],
-                  [
-                    report.minFrontClearance.obstaclePt.x,
-                    0.22,
-                    report.minFrontClearance.obstaclePt.z,
-                  ],
-                ]}
-                color="#f59e0b"
-                lineWidth={2.6}
-                dashed
-                dashSize={0.22}
-                gapSize={0.14}
-              />
-              <Html
-                position={[
-                  (report.minFrontClearance.vehiclePt.x +
-                    report.minFrontClearance.obstaclePt.x) *
-                    0.5,
-                  0.9,
-                  (report.minFrontClearance.vehiclePt.z +
-                    report.minFrontClearance.obstaclePt.z) *
-                    0.5,
-                ]}
-                center
-              >
-                <div className="pointer-events-none rounded-md border border-amber-400/70 bg-[#111820]/90 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-300 shadow-lg whitespace-nowrap">
-                  F {Math.round(report.minFrontClearance.distance * 100)} cm
-                </div>
-              </Html>
-            </group>
-          )}
-          {report.minRearClearance.distance < 3.5 && (
-            <group>
-              <Line
-                points={[
-                  [
-                    report.minRearClearance.vehiclePt.x,
-                    0.24,
-                    report.minRearClearance.vehiclePt.z,
-                  ],
-                  [
-                    report.minRearClearance.obstaclePt.x,
-                    0.24,
-                    report.minRearClearance.obstaclePt.z,
-                  ],
-                ]}
-                color="#0ea5e9"
-                lineWidth={2.6}
-                dashed
-                dashSize={0.22}
-                gapSize={0.14}
-              />
-              <Html
-                position={[
-                  (report.minRearClearance.vehiclePt.x +
-                    report.minRearClearance.obstaclePt.x) *
-                    0.5,
-                  1.3,
-                  (report.minRearClearance.vehiclePt.z +
-                    report.minRearClearance.obstaclePt.z) *
-                    0.5,
-                ]}
-                center
-              >
-                <div className="pointer-events-none rounded-md border border-sky-400/70 bg-[#111820]/90 px-2 py-0.5 font-mono text-[11px] font-semibold text-sky-300 shadow-lg whitespace-nowrap">
-                  R {Math.round(report.minRearClearance.distance * 100)} cm
-                </div>
-              </Html>
-            </group>
-          )}
-        </>
-      )}
+      {layers.clearanceLines && (() => {
+        const fx = (report.minFrontClearance.vehiclePt.x + report.minFrontClearance.obstaclePt.x) * 0.5
+        const fz = (report.minFrontClearance.vehiclePt.z + report.minFrontClearance.obstaclePt.z) * 0.5
+        const rx = (report.minRearClearance.vehiclePt.x + report.minRearClearance.obstaclePt.x) * 0.5
+        const rz = (report.minRearClearance.vehiclePt.z + report.minRearClearance.obstaclePt.z) * 0.5
+        const tooClose = Math.hypot(fx - rx, fz - rz) < 3.0
+        return (
+          <>
+            {report.minFrontClearance.distance < 3.5 && (
+              <group>
+                <Line
+                  points={[
+                    [report.minFrontClearance.vehiclePt.x, 0.22, report.minFrontClearance.vehiclePt.z],
+                    [report.minFrontClearance.obstaclePt.x, 0.22, report.minFrontClearance.obstaclePt.z],
+                  ]}
+                  color="#f59e0b"
+                  lineWidth={2.6}
+                  dashed
+                  dashSize={0.22}
+                  gapSize={0.14}
+                />
+                <Html position={[fx, 0.9, tooClose ? fz - 1.05 : fz]} center>
+                  <div className="pointer-events-none rounded-md border border-amber-400/70 bg-[#111820]/92 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-300 shadow-lg whitespace-nowrap">
+                    F {Math.round(report.minFrontClearance.distance * 100)} cm
+                  </div>
+                </Html>
+              </group>
+            )}
+            {report.minRearClearance.distance < 3.5 && (
+              <group>
+                <Line
+                  points={[
+                    [report.minRearClearance.vehiclePt.x, 0.24, report.minRearClearance.vehiclePt.z],
+                    [report.minRearClearance.obstaclePt.x, 0.24, report.minRearClearance.obstaclePt.z],
+                  ]}
+                  color="#0ea5e9"
+                  lineWidth={2.6}
+                  dashed
+                  dashSize={0.22}
+                  gapSize={0.14}
+                />
+                <Html position={[rx, 1.3, tooClose ? rz + 1.05 : rz]} center>
+                  <div className="pointer-events-none rounded-md border border-sky-400/70 bg-[#111820]/92 px-2 py-0.5 font-mono text-[11px] font-semibold text-sky-300 shadow-lg whitespace-nowrap">
+                    R {Math.round(report.minRearClearance.distance * 100)} cm
+                  </div>
+                </Html>
+              </group>
+            )}
+          </>
+        )
+      })()}
 
       {/* Interactive replay vehicle sitting at replayProgress */}
       {currentSample && (

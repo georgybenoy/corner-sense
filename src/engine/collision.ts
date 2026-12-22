@@ -261,16 +261,32 @@ export function computeClearance(
   }
 }
 
-export function isInsideFinishZone(
+export function getFinishAnchorPoint(
+  state: VehiclePhysicsState,
+  level: LevelDef,
+): Vec2 {
+  // For reverse bay docking, anchor on the rear axle so every vehicle (sedan, truck, bus)
+  // must back all the way down to the dock instead of triggering at the outer bay lip.
+  return level.mode === 'reverse' ? state.rearAxle : state.center
+}
+
+export function isInsideFinishPosition(
   state: VehiclePhysicsState,
   level: LevelDef,
 ): boolean {
   const f = level.finish
-  const dx = state.center.x - f.x
-  const dz = state.center.z - f.z
-  const insidePos =
-    Math.abs(dx) <= f.width * 0.5 && Math.abs(dz) <= f.depth * 0.5
-  if (!insidePos) return false
+  const pt = getFinishAnchorPoint(state, level)
+  const dx = pt.x - f.x
+  const dz = pt.z - f.z
+  return Math.abs(dx) <= f.width * 0.5 && Math.abs(dz) <= f.depth * 0.5
+}
+
+export function isInsideFinishZone(
+  state: VehiclePhysicsState,
+  level: LevelDef,
+): boolean {
+  if (!isInsideFinishPosition(state, level)) return false
+  const f = level.finish
 
   // Check heading alignment within tolerance
   let diff = state.theta - f.heading

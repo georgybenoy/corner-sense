@@ -6,6 +6,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { getLevelById } from '../../config/levels'
 import { VEHICLES } from '../../config/vehicles'
 import {
+  isInsideFinishPosition,
   isInsideFinishZone,
   resolveCollisionsAndClearance,
 } from '../../engine/collision'
@@ -558,16 +559,17 @@ function SimulationWorld() {
       liveVisualRef.current.wheelSpin = sim.state.wheelSpin
       liveVisualRef.current.braking = sim.state.braking
 
-      // Check finish zone completion (drive/reverse into bay smoothly!)
-      const inFinishPos =
-        Math.abs(sim.state.center.x - level.finish.x) <= level.finish.width * 0.5 &&
-        Math.abs(sim.state.center.z - level.finish.z) <= level.finish.depth * 0.5
+      // Check finish zone completion (require crisp positioning, alignment & low stop speed)
+      const isPrecisionBay = level.mode === 'reverse' || level.mode === 'parking'
+      const maxFinishSpeed = isPrecisionBay ? 2.2 : 4.2
+      const requiredHold = isPrecisionBay ? 0.65 : 0.45
+      const inFinishPos = isInsideFinishPosition(sim.state, level)
       const inFinish = isInsideFinishZone(sim.state, level)
       let finishPrompt: string | null = null
-      if (inFinish && absSpeed < 6.5) {
+      if (inFinish && absSpeed < maxFinishSpeed) {
         finishPrompt = 'Hold steady — locking bay...'
         sim.finishHoldTimer += dt
-        if (sim.finishHoldTimer >= 0.45) {
+        if (sim.finishHoldTimer >= requiredHold) {
           simAudio.updateEngine(0, 0, vehicle.id, false)
           simAudio.playSuccess()
           const report = buildAttemptReport({
@@ -591,7 +593,7 @@ function SimulationWorld() {
         }
       } else {
         if (inFinishPos && !inFinish) finishPrompt = 'Straighten heading to complete'
-        else if (inFinish && absSpeed >= 6.5) finishPrompt = 'Slow down inside bay'
+        else if (inFinish && absSpeed >= maxFinishSpeed) finishPrompt = 'Slow down inside bay'
         sim.finishHoldTimer = Math.max(0, sim.finishHoldTimer - dt * 1.5)
       }
 
