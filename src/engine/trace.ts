@@ -147,17 +147,30 @@ export function buildAttemptReport(params: {
     if (dSafe > devMax) devMax = dSafe
   }
 
-  // Also measure actual path separation between rear axle curve & front axle curve
-  if (trace.length > 6) {
+  // Measure real lateral cut-in only for samples well inside the front-axle arc
+  // (never when rearAxle is still behind the start of frontLine, which falsely equals wheelbase).
+  const theoreticalMax = (() => {
+    const rRear = vehicle.wheelbase / Math.tan(vehicle.maxSteerAngle)
+    return Math.hypot(rRear, vehicle.wheelbase) - rRear
+  })()
+
+  if (trace.length > 10) {
     const frontLine: Vec2[] = trace.map((s) => s.frontAxle)
+    const lastIdx = frontLine.length - 1
     for (let i = 0; i < trace.length; i++) {
       if (Math.abs(trace[i].steerAngle) < 0.08) continue
-      const actualCutIn = distanceToPolyline(trace[i].rearAxle, frontLine)
-      if (actualCutIn > maxOffTracking) {
+      const r = trace[i].rearAxle
+      // Skip samples whose rear axle is near the start or end of the recorded front curve
+      if (dist2(r, frontLine[0]) < vehicle.wheelbase * 0.9) continue
+      if (dist2(r, frontLine[lastIdx]) < 1.5) continue
+      const actualCutIn = distanceToPolyline(r, frontLine)
+      // Clamp to realistic turning geometry so sharp reversing/loops never inflate off-tracking
+      if (actualCutIn <= theoreticalMax * 1.12 && actualCutIn > maxOffTracking) {
         maxOffTracking = actualCutIn
       }
     }
   }
+  maxOffTracking = Math.min(maxOffTracking, theoreticalMax * 1.12)
 
   const safePathDeviationAvg = trace.length > 0 ? devSum / trace.length : 0
   const boundaryViolations = collisions.filter((c) => c.isBoundary).length

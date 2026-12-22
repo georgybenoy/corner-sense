@@ -1,14 +1,5 @@
 import { motion } from 'framer-motion'
-import {
-  AlertCircle,
-  ArrowLeft,
-  ArrowRight,
-  Compass,
-  Lightbulb,
-  Loader2,
-  RotateCcw,
-  Sparkles,
-} from 'lucide-react'
+import { Loader2, RotateCcw, X } from 'lucide-react'
 import { getLevelById } from '../../config/levels'
 import { VEHICLES } from '../../config/vehicles'
 import { useGameStore } from '../../store/useGameStore'
@@ -23,158 +14,211 @@ export function CoachModal() {
 
   if (!report) return null
 
+  const cleanRun = report.completed && report.collisions.length === 0
+
   return (
-    <div className="fixed inset-0 z-30 flex items-center justify-center bg-[#091017]/55 p-4 backdrop-blur-sm md:p-6">
+    <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm">
       <motion.div
-        initial={{ opacity: 0, scale: 0.96, y: 12 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: 0.25 }}
-        className="cs-scroll w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl border border-white/15 bg-[#101820]/95 p-5 text-white shadow-2xl"
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        className="cs-scroll w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-xl border border-white/14 bg-[#0f141a] text-slate-100 shadow-2xl"
       >
-        {/* Top bar */}
-        <div className="flex items-start justify-between gap-4 border-b border-white/12 pb-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-emerald-400 text-slate-950">
-              <Sparkles className="h-5 w-5" />
+        {/* Header */}
+        <div className="flex items-start justify-between gap-4 border-b border-white/10 px-6 py-4">
+          <div>
+            <div className="text-xs text-slate-400">
+              {report.levelName} · {report.vehicleName}
+              {feedback && (
+                <span>
+                  {' '}
+                  · {feedback.source === 'gemini' ? 'Gemini coach' : 'Run debrief'}
+                </span>
+              )}
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="font-display text-xl font-bold text-white">
-                  AI Driving Coach
-                </h2>
-                {feedback && (
-                  <span
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
-                      feedback.source === 'gemini'
-                        ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
-                        : 'border-sky-400/40 bg-sky-500/15 text-sky-300'
-                    }`}
-                  >
-                    {feedback.source === 'gemini' ? 'Gemini AI' : 'Geometry Coach'}
-                  </span>
-                )}
+            <h2 className="mt-0.5 font-display text-xl font-semibold text-white">
+              {feedback ? feedback.headline : 'Run debrief'}
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="text-right">
+              <div className="font-mono text-xl font-bold leading-none text-white">
+                {report.score}
               </div>
-              <p className="text-xs text-slate-400">
-                {report.levelName} · {report.vehicleName} · Score {report.score} ({report.grade})
-              </p>
+              <div className="mt-0.5 text-[11px] text-slate-400">
+                Grade {report.grade}
+              </div>
+            </div>
+            <button
+              onClick={() => setScreen('analysis')}
+              aria-label="Close debrief"
+              className="rounded-lg border border-white/12 p-1.5 text-slate-400 transition hover:bg-white/8 hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Telemetry strip */}
+        <div className="grid grid-cols-3 divide-x divide-white/10 border-b border-white/10 bg-black/20 text-center sm:grid-cols-6">
+          <div className="px-2 py-2.5">
+            <div className="text-[10px] text-slate-400">Off-track</div>
+            <div className="mt-0.5 font-mono text-xs font-semibold text-sky-300">
+              {Math.round(report.maxOffTracking * 100)} cm
             </div>
           </div>
-          <button
-            onClick={() => setScreen('analysis')}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/6 px-3 py-1.5 text-xs text-slate-200 transition hover:bg-white/12"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Trace
-          </button>
+          <div className="px-2 py-2.5">
+            <div className="text-[10px] text-slate-400">Front swing</div>
+            <div className="mt-0.5 font-mono text-xs font-semibold text-amber-300">
+              +{Math.round(report.maxFrontSwingOffset * 100)} cm
+            </div>
+          </div>
+          <div className="px-2 py-2.5">
+            <div className="text-[10px] text-slate-400">Front clear</div>
+            <div className="mt-0.5 font-mono text-xs font-semibold text-white">
+              {report.minFrontClearance.distance > 9
+                ? '>5 m'
+                : `${Math.round(report.minFrontClearance.distance * 100)} cm`}
+            </div>
+          </div>
+          <div className="px-2 py-2.5">
+            <div className="text-[10px] text-slate-400">Rear clear</div>
+            <div className="mt-0.5 font-mono text-xs font-semibold text-white">
+              {report.minRearClearance.distance > 9
+                ? '>5 m'
+                : `${Math.round(report.minRearClearance.distance * 100)} cm`}
+            </div>
+          </div>
+          <div className="px-2 py-2.5">
+            <div className="text-[10px] text-slate-400">Turn speed</div>
+            <div className="mt-0.5 font-mono text-xs font-semibold text-white">
+              {Math.round(report.avgCornerSpeed * 3.6)} km/h
+            </div>
+          </div>
+          <div className="px-2 py-2.5">
+            <div className="text-[10px] text-slate-400">Contacts</div>
+            <div
+              className={`mt-0.5 font-mono text-xs font-semibold ${
+                report.collisions.length > 0 ? 'text-rose-400' : 'text-emerald-400'
+              }`}
+            >
+              {report.collisions.length}
+            </div>
+          </div>
         </div>
 
         {/* Loading state */}
         {loading && !feedback && (
-          <div className="flex flex-col items-center justify-center py-14 text-center">
-            <Loader2 className="h-8 w-8 animate-spin text-sky-400" />
-            <p className="mt-3 font-display text-sm font-semibold text-white">
-              Evaluating your turning geometry...
-            </p>
-            <p className="mt-1 text-xs text-slate-400">
-              Checking rear-wheel off-tracking, front overhang swing, and clearance margins.
-            </p>
+          <div className="flex items-center justify-center gap-2.5 py-14 text-sm text-slate-300">
+            <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
+            Reading turn telemetry...
           </div>
         )}
 
-        {/* Structured coaching report */}
+        {/* Plain editorial debrief rows */}
         {feedback && (
-          <div className="mt-3.5 space-y-2.5">
-            <div className="rounded-xl border border-sky-400/30 bg-sky-500/10 p-3.5">
-              <div className="font-display text-base font-bold text-white">
-                {feedback.headline}
+          <div>
+            <div className="divide-y divide-white/10 px-6">
+              <div className="py-3.5">
+                <p className="text-sm leading-relaxed text-slate-200">
+                  {feedback.attemptSummary}
+                </p>
               </div>
-              <p className="mt-1 text-xs leading-relaxed text-slate-200">
-                {feedback.attemptSummary}
-              </p>
-            </div>
 
-            <div className="grid gap-2.5 md:grid-cols-2">
-              <div className="rounded-xl border border-rose-400/25 bg-rose-500/8 p-3">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-300">
-                  <AlertCircle className="h-3.5 w-3.5" />
-                  Main mistake
+              <div className="grid gap-1 py-3.5 sm:grid-cols-[130px_1fr] sm:gap-4">
+                <div
+                  className={`text-xs font-medium ${
+                    cleanRun ? 'text-emerald-400' : 'text-rose-400'
+                  }`}
+                >
+                  {cleanRun ? 'What worked' : 'Main issue'}
                 </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-200">
+                <p className="text-sm leading-relaxed text-slate-200">
                   {feedback.mainMistake}
                 </p>
               </div>
 
-              <div className="rounded-xl border border-amber-400/25 bg-amber-500/8 p-3">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-300">
-                  <Compass className="h-3.5 w-3.5" />
-                  Vehicle geometry involved
+              <div className="grid gap-1 py-3.5 sm:grid-cols-[130px_1fr] sm:gap-4">
+                <div className="text-xs font-medium text-slate-400">
+                  Why it happened
                 </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-200">
+                <p className="text-sm leading-relaxed text-slate-200">
                   {feedback.geometryExplanation}
                 </p>
               </div>
-            </div>
 
-            <div className="rounded-xl border border-emerald-400/25 bg-emerald-500/8 p-3">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
-                <Lightbulb className="h-3.5 w-3.5" />
-                How to improve next run
-              </div>
-              <p className="mt-1 text-xs leading-relaxed text-slate-200">
-                {feedback.suggestedImprovement}
-              </p>
-            </div>
-
-            {/* Recommended next challenge */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/15 bg-white/6 p-3">
-              <div className="max-w-md">
-                <div className="text-[11px] font-medium text-sky-300">
-                  Recommended next challenge
+              <div className="grid gap-1 py-3.5 sm:grid-cols-[130px_1fr] sm:gap-4">
+                <div className="text-xs font-medium text-slate-400">
+                  Next attempt
                 </div>
-                <p className="mt-0.5 text-xs leading-relaxed text-slate-200">
-                  {feedback.recommendedNextChallenge}
+                <p className="text-sm leading-relaxed text-slate-200">
+                  {feedback.suggestedImprovement}
                 </p>
-                <div className="mt-1 text-[10px] text-slate-400">
-                  Target: {getLevelById(feedback.recommendedNextLevelId).name} ·{' '}
-                  {VEHICLES[feedback.recommendedNextVehicleId].name}
-                </div>
               </div>
-              <button
-                onClick={() =>
-                  startRun(
-                    feedback.recommendedNextLevelId,
-                    feedback.recommendedNextVehicleId,
-                  )
-                }
-                className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-4 py-2 font-display text-xs font-bold text-slate-950 transition hover:bg-sky-400"
-              >
-                Launch
-                <ArrowRight className="h-4 w-4" />
-              </button>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5">
-              <span className="max-w-sm text-[10px] leading-snug text-slate-400">
-                {feedback.source === 'gemini'
-                  ? 'Live Gemini analysis from deterministic telemetry.'
-                  : 'Deterministic local geometry analysis (set GEMINI_API_KEY for live Gemini).'}
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setScreen('analysis')}
-                  className="rounded-xl border border-white/15 bg-white/6 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-white/12"
-                >
-                  Back to TURN TRACE
-                </button>
-                <button
-                  onClick={restartRun}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-white/18"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Retry
-                </button>
-              </div>
-            </div>
+            {/* Footer action bar */}
+            {(() => {
+              const sameAsCurrent =
+                feedback.recommendedNextLevelId === report.levelId &&
+                feedback.recommendedNextVehicleId === report.vehicleId
+              return (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-black/25 px-6 py-3.5">
+                  <div className="text-xs text-slate-400">
+                    {sameAsCurrent ? (
+                      <span>Same challenge recommended</span>
+                    ) : (
+                      <>
+                        Up next:{' '}
+                        <span className="font-medium text-slate-200">
+                          {getLevelById(feedback.recommendedNextLevelId).name} ·{' '}
+                          {VEHICLES[feedback.recommendedNextVehicleId].name}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setScreen('analysis')}
+                      className="rounded-lg border border-white/14 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-white/8"
+                    >
+                      View trace
+                    </button>
+                    {sameAsCurrent ? (
+                      <button
+                        onClick={restartRun}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-slate-200"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        Retry run
+                      </button>
+                    ) : (
+                      <>
+                        <button
+                          onClick={restartRun}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-white/14 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-white/8"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          Retry
+                        </button>
+                        <button
+                          onClick={() =>
+                            startRun(
+                              feedback.recommendedNextLevelId,
+                              feedback.recommendedNextVehicleId,
+                            )
+                          }
+                          className="rounded-lg bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-slate-200"
+                        >
+                          Drive next
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )
+            })()}
           </div>
         )}
       </motion.div>

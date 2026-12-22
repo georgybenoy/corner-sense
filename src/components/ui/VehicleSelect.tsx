@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, Play } from 'lucide-react'
+import { ArrowLeft, Play } from 'lucide-react'
 import {
   VEHICLE_LIST,
   VEHICLES,
@@ -171,7 +171,6 @@ export function VehicleSelect() {
               className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/8 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/15"
             >
               Choose level
-              <ArrowRight className="h-4 w-4" />
             </button>
             <button
               onClick={() => startRun()}

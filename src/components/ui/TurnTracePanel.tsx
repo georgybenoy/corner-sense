@@ -1,12 +1,11 @@
 import {
   AlertTriangle,
-  ArrowRight,
   Compass,
   Eye,
+  FileText,
   Pause,
   Play,
   RotateCcw,
-  Sparkles,
   Star,
 } from 'lucide-react'
 import { getLevelById } from '../../config/levels'
@@ -240,15 +239,15 @@ export function TurnTracePanel() {
             <button
               onClick={() => void handleOpenCoach()}
               disabled={coachLoading}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-emerald-400 px-4 py-2 font-display text-sm font-bold text-slate-950 shadow-lg transition hover:brightness-110 disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-white px-4 py-2 font-display text-sm font-semibold text-slate-950 transition hover:bg-slate-200 disabled:opacity-60"
             >
-              <Sparkles className="h-4 w-4" />
-              {coachLoading ? 'Analyzing turn...' : 'AI Driving Coach'}
+              <FileText className="h-4 w-4" />
+              {coachLoading ? 'Loading debrief...' : 'Run debrief'}
             </button>
             <div className="grid grid-cols-2 gap-1.5">
               <button
                 onClick={restartRun}
-                className="flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/8 py-1.5 text-xs font-medium text-white transition hover:bg-white/15"
+                className="flex items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/6 py-1.5 text-xs font-medium text-white transition hover:bg-white/12"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 Retry
@@ -256,15 +255,14 @@ export function TurnTracePanel() {
               {report.levelId < 3 ? (
                 <button
                   onClick={() => startRun(report.levelId + 1, report.vehicleId)}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 py-1.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25"
+                  className="flex items-center justify-center rounded-lg border border-white/15 bg-white/6 py-1.5 text-xs font-medium text-white transition hover:bg-white/12"
                 >
                   Next level
-                  <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               ) : (
                 <button
                   onClick={() => setScreen('levels')}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/8 py-1.5 text-xs font-medium text-white transition hover:bg-white/15"
+                  className="flex items-center justify-center rounded-lg border border-white/15 bg-white/6 py-1.5 text-xs font-medium text-white transition hover:bg-white/12"
                 >
                   Challenges
                 </button>

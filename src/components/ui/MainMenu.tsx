@@ -56,9 +56,9 @@ export function MainMenu() {
             See the turn before you make it.
           </p>
           <p className="mt-4 text-sm leading-relaxed text-slate-300">
-            Experience real turning geometry across a sedan, delivery truck, and
-            transit bus. Watch rear-wheel off-tracking and front-end swing emerge
-            from physical axle dimensions — then inspect every millimeter in{' '}
+            Drive a sedan, delivery truck, and transit bus through tight urban
+            corners. Feel how wheelbase and overhang pull the rear wheels inside
+            and swing the nose wide, then inspect your path in{' '}
             <span className="font-medium text-white">TURN TRACE</span>.
           </p>
 
