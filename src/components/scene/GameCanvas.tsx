@@ -352,15 +352,14 @@ function SimulationWorld() {
     }
   }, [])
 
-  // Snap camera smoothly when switching into Analysis Overhead mode
-  // Offset slightly right so the full corner & finish bay stay clear of the right telemetry panel
+  // Center overhead TURN TRACE camera squarely on the corner (info drawer is collapsed by default)
   useEffect(() => {
     if ((screen === 'analysis' || screen === 'coach') && analysisOverhead) {
-      const targetX = level.overview.x + 11.5
+      const targetX = level.overview.x
       camera.position.set(
         targetX,
-        level.overview.height + 10,
-        level.overview.z + 12,
+        level.overview.height,
+        level.overview.z + 10,
       )
       camera.lookAt(targetX, 0, level.overview.z)
       if (orbitRef.current) {
